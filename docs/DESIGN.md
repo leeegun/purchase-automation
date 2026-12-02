@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 기준 문서 | `PROJECT_DEFINITION.md` v1.1, `PROJECT_PLAN.md` v1.1 |
-| 문서 버전 | v1.0 (2026-12-02) — 3단계 완료, 설계 확정 |
+| 문서 버전 | v1.1 (2026-12-02) — 5단계 스크립트·시나리오 문서 추가 |
 | 확정된 절 | 1~7절 전체 |
 
 ---
@@ -50,9 +50,12 @@ purchase-automation/
 │   ├─ mail_test.py                 ✅ (3-1) 메일 발송 검증용
 │   ├─ send_mail.py                 승인된 메일만 SMTP로 발송
 │   ├─ evaluate.py                  해석 결과와 정답표 비교 → 정확도
-│   └─ reset.py                     samples → data 초기화 (시연 반복용)
+│   ├─ reset.py                     🔜 (5단계) samples → data 초기화, inbox 비우기 (시연 반복용)
+│   ├─ simulate_reply.py            🔜 (5단계) 업체 회신 도착 흉내: 문서를 inbox로 복사
+│   └─ make_samples.py              🔜 (5단계) scenario.json → 샘플 문서·정답표 생성
 │
-├─ samples/                       🔜 (5단계) 더미 원본
+├─ samples/                       🔜 (5단계) 더미 원본 (`docs/SAMPLE_SCENARIO.md` 기준)
+│   ├─ scenario.json                시나리오 원본 (문서·정답표를 모두 여기서 생성)
 │   ├─ BOM.xlsx                     초기 BOM (상태: 대기)
 │   ├─ suppliers.csv
 │   ├─ quotes/                      견적서 3건 + 재견적서 1건
@@ -65,7 +68,8 @@ purchase-automation/
 └─ docs/
     ├─ PROJECT_DEFINITION.md        ✅ 프로젝트 정의서
     ├─ PROJECT_PLAN.md              ✅ 실행 계획 (우선순위·일정)
-    ├─ DESIGN.md                    ✅ 설계서 (이 문서, 3단계에서 완성)
+    ├─ DESIGN.md                    ✅ 설계서 (이 문서)
+    ├─ SAMPLE_SCENARIO.md           ✅ 샘플 데이터 시나리오
     ├─ prompt_log.md                ✅ (3-1부터) Claude Code 프롬프트·문제 해결 기록 (부록: 프롬프트 원문)
     ├─ images/                      🔜 (7단계) 실행 화면 캡처
     ├─ presentation.pptx            🔜 (9단계) 발표자료
