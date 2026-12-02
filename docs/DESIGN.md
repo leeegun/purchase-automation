@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 기준 문서 | `PROJECT_DEFINITION.md` v1.1, `PROJECT_PLAN.md` v1.1 |
-| 문서 버전 | v1.1 (2026-12-02) — 5단계 스크립트·시나리오 문서 추가 |
+| 문서 버전 | v1.2 (2026-12-02) — 5단계 완료 표시, runs/ 개인정보 규칙 추가 |
 | 확정된 절 | 1~7절 전체 |
 
 ---
@@ -17,7 +17,7 @@
 ```
 purchase-automation/
 ├─ README.md                      🔜 (8단계) 개요, 기능, 실행 방법, 핵심 프롬프트, 문제 해결 과정
-├─ CLAUDE.md                      🔜 (6단계) Claude Code 작업 지침: 역할, 승인 규칙, 금지 사항
+├─ CLAUDE.md                      ✅ (6-1) Claude Code 작업 지침: 역할, 승인 규칙, 금지 사항
 ├─ requirements.txt               ✅ (3-1, 6단계 보완) Python 의존성
 ├─ .env.example                   ✅ (3-1) 메일 설정 템플릿 (실제 .env는 커밋 금지)
 ├─ .gitignore                     ✅ (3-1, 4단계 보완) .env, .venv/, __pycache__/, data/, work/ 제외
@@ -42,19 +42,20 @@ purchase-automation/
 │   ├─ mail/                        작성한 메일(Markdown)과 발송 기록(sent_log.csv)
 │   └─ orders/                      발주서 (xlsx)
 │
-├─ scripts/                       🔜 (6단계) Claude 없이 실행되는 정형 처리 (Python)
-│   ├─ check_bom.py                 F1 필수 값 확인
-│   ├─ update_bom.py                F4·F8 BOM 기록, 상태 갱신
-│   ├─ make_po.py                   F6 발주서 생성
-│   ├─ reconcile.py                 F8 발주 내역과 거래명세표 대조
+├─ scripts/                       ✅ (6-1) Claude 없이 실행되는 정형 처리 (Python)
+│   ├─ common.py                    ✅ (6-1) 공통 기능: BOM 읽기·쓰기, 상태 전이, 품목 연결, 해석 결과 검증
+│   ├─ check_bom.py                 ✅ (6-1) F1 필수 값 확인
+│   ├─ update_bom.py                ✅ (6-1) F4·F8 BOM 기록, 상태 갱신
+│   ├─ make_po.py                   ✅ (6-1) F6 발주서 생성
+│   ├─ reconcile.py                 ✅ (6-1) F8 발주 내역과 거래명세표 대조
 │   ├─ mail_test.py                 ✅ (3-1) 메일 발송 검증용
-│   ├─ send_mail.py                 승인된 메일만 SMTP로 발송
-│   ├─ evaluate.py                  해석 결과와 정답표 비교 → 정확도
-│   ├─ reset.py                     🔜 (5단계) samples → data 초기화, inbox 비우기 (시연 반복용)
-│   ├─ simulate_reply.py            🔜 (5단계) 업체 회신 도착 흉내: 문서를 inbox로 복사
-│   └─ make_samples.py              🔜 (5단계) scenario.json → 샘플 문서·정답표 생성
+│   ├─ send_mail.py                 ✅ (6-1) 승인된 메일만 SMTP로 발송
+│   ├─ evaluate.py                  ✅ (6-1) 해석 결과와 정답표 비교 → 정확도
+│   ├─ reset.py                     ✅ (5단계) samples → data 초기화, inbox·work 비우기 (시연 반복용)
+│   ├─ simulate_reply.py            ✅ (5단계) 업체 회신 도착 흉내: 문서를 inbox로 복사
+│   └─ make_samples.py              ✅ (5단계) scenario.json → 샘플 문서·정답표 생성
 │
-├─ samples/                       🔜 (5단계) 더미 원본 (`docs/SAMPLE_SCENARIO.md` 기준)
+├─ samples/                       ✅ (5단계) 더미 원본 (`docs/SAMPLE_SCENARIO.md` 기준)
 │   ├─ scenario.json                시나리오 원본 (문서·정답표를 모두 여기서 생성)
 │   ├─ BOM.xlsx                     초기 BOM (상태: 대기)
 │   ├─ suppliers.csv
@@ -62,8 +63,8 @@ purchase-automation/
 │   ├─ invoices/                    거래명세표 3건
 │   └─ answer_key/                  정답표 (JSON)
 │
-├─ runs/                          🔜 (7단계) 시연 실행 기록: 단계별 BOM 스냅샷, 로그 → 재현 자료
-├─ tests/                         🔜 (6단계) scripts 테스트
+├─ runs/                          🔜 (7단계) 시연 실행 기록: 단계별 BOM 스냅샷, 로그 → 재현 자료 (**실제 수신 주소는 가려서 저장**)
+├─ tests/                         ✅ test_samples.py (5단계), test_scripts.py (6-1)
 │
 └─ docs/
     ├─ PROJECT_DEFINITION.md        ✅ 프로젝트 정의서
@@ -164,6 +165,7 @@ purchase-automation/
   1. 상태가 "승인"인 메일만 발송한다.
   2. 앱 비밀번호는 채팅이나 코드에 쓰지 않고 `.env`에만 둔다.
   3. Public 전환 전에 저장소에 개인 메일 주소와 비밀번호가 없는지 점검한다.
+  4. 발송 기록(`sent_log.csv`)의 "실제 수신처"에는 본인 주소가 들어가므로 저장소에 올리지 않는다. `runs/`에 실행 기록을 남길 때는 실제 수신 주소를 `***@gmail.com`처럼 가린다.
 - **회신:** 본인에게 보내므로 공급사 회신은 오지 않는다. 회신 문서는 `data/inbox/`에 더미 파일을 넣는 방식으로 대신한다.
 
 ## 6. 메일 발송 검증 결과 (3-1)
