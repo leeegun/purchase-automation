@@ -43,3 +43,136 @@
 - `--dry-run`은 실제 발송이 아니므로 `sent_log.csv`에 기록하지 않는다.
 - 로그의 "성공"은 Gmail SMTP 서버가 메일을 접수했다는 뜻이다. 받은편지함 도착과 첨부 파일 열림은 수신자가 직접 확인해야 한다.
 - 이번 발송은 사용자가 메일 도착, 한글 표시, 첨부 파일을 직접 확인했고 이상이 없었다.
+
+## 4-1단계: 저장소 초기화와 첫 push (2026-12-02)
+
+### 프롬프트 요지
+
+1. 이 저장소에만 적용되는 Git 사용자 정보 설정 (전역 설정은 유지)
+2. `DESIGN.md` 1절 트리를 기준으로 Git에 올릴 폴더 생성, 빈 폴더에 `.gitkeep`, `.gitignore` 보완
+3. `git init`(main) 후 `.env`와 `.venv`가 커밋 대상에 없는지 확인
+4. 커밋할 파일 전체에서 Gmail 주소 문자열 검색, 발견되면 중단하고 보고 (`.env`는 열지 않음)
+5. 첫 커밋 후 GitHub 원격 저장소에 push
+
+### AI가 한 작업
+
+| 순서 | 작업 | 결과 |
+|---|---|---|
+| 1 | 기획 문서 3개를 읽고 `git init`(main), 저장소 전용 사용자 정보 설정 | 완료, 전역 설정은 전후 동일 |
+| 2 | 폴더 생성, 빈 폴더 7개에 `.gitkeep` 추가, `.gitignore`에 `data/` 추가 | 완료 |
+| 3 | `git status`와 `git check-ignore`로 제외 대상 확인 | `.env`, `.venv/`, `work/` 제외됨 |
+| 4 | 커밋할 파일 16개에서 Gmail 주소 문자열 검색 | 0건 |
+| 5 | 첫 커밋 `1098f2d` | 완료 |
+| 6 | `origin` 추가 후 main push | 성공 |
+
+### 변경된 파일
+
+| 구분 | 파일 |
+|---|---|
+| 추가 | `.claude/commands/`, `samples/quotes/`, `samples/invoices/`, `samples/answer_key/`, `runs/`, `tests/`, `docs/images/`의 `.gitkeep` |
+| 수정 | `.gitignore` |
+| 내용 변경 없이 첫 커밋에 포함 | `.env.example`, `requirements.txt`, `scripts/mail_test.py`, `docs/`의 문서 5개 |
+
+### 발생한 문제와 해결 방법
+
+| 구분 | 문제 | 대응 |
+|---|---|---|
+| 실제 | `git add` 때 줄바꿈(LF → CRLF) 변환 경고 | Windows용 Git 설정에 따른 안내이며 커밋에 영향이 없어 그대로 둠 |
+| 예방 | 저장소가 없으면 저장소 전용 Git 설정을 저장할 수 없음 | 3번의 `git init`을 1번보다 먼저 실행 |
+
+### 사람이 확인한 것
+
+- 작성 시점에는 없음. GitHub 웹 화면의 파일 목록과 비공개 설정은 사용자 확인이 필요하다.
+
+## 4-2단계: 프롬프트 기록 정리 (2026-12-02)
+
+### 프롬프트 요지
+
+1. 문서 끝에 부록을 만들어 `prompt_3-1.md` 내용을 옮기고 원본 파일 삭제
+2. 4단계 기록 추가 ("변경된 파일", "사람이 확인한 것" 칸 포함), 프롬프트 원문을 부록에 추가
+3. 커밋 후 push
+
+### AI가 한 작업
+
+| 순서 | 작업 | 결과 |
+|---|---|---|
+| 1 | 부록을 만들어 3-1단계 원문을 옮기고 `prompt_3-1.md` 삭제 | 완료, 원문과 일치 확인 |
+| 2 | 4-1, 4-2 기록과 4단계 프롬프트 원문 추가 | 완료 |
+| 3 | 개인정보 재점검 후 "docs: 4단계 기록"으로 커밋, push | 이 기록이 포함된 커밋 |
+
+### 변경된 파일
+
+| 구분 | 파일 |
+|---|---|
+| 수정 | `docs/prompt_log.md` |
+| 삭제 | `docs/prompt_3-1.md` (부록으로 이동) |
+
+### 발생한 문제와 해결 방법
+
+| 구분 | 문제 | 대응 |
+|---|---|---|
+| 실제 | 4단계 프롬프트 원문에 검색어인 Gmail 도메인 문자열이 들어 있어, 같은 검색을 하면 이 문서가 검색됨 | 실제 주소가 아니므로 원문을 유지하고, 재점검은 `@` 앞에 아이디가 붙은 주소 형태로 검색 |
+
+### 사람이 확인한 것
+
+- 작성 시점에는 없음. 기록 내용은 사용자 확인이 필요하다.
+
+## 부록: 프롬프트 원문
+
+### 3-1단계 프롬프트 원문 (2026-12-02)
+
+```
+이 폴더는 인공지능특론 기말과제 "구매 업무 자동화 도구" 프로젝트야. 지금은 3-1단계로, Gmail SMTP 메일 발송이 되는지만 검증한다. 아래 순서대로 진행하고, 각 순서가 끝날 때마다 무엇을 했는지 짧게 알려줘.
+
+1. Python 가상환경 .venv를 만들고 openpyxl을 설치해. requirements.txt에 openpyxl을 적어.
+
+2. 아래 파일을 만들어.
+   - .gitignore: .env, .venv/, __pycache__/, work/ 제외
+   - .env.example: GMAIL_ADDRESS, GMAIL_APP_PASSWORD, TEST_MODE=true, TEST_RECIPIENT 네 개 키와 각 키의 설명 주석
+   - scripts/mail_test.py
+     · .env는 추가 라이브러리 없이 직접 파싱해서 읽음
+     · openpyxl로 가짜 발주서 work/test/PO-TEST.xlsx 생성 (품목 2줄 정도)
+     · 원래 수신처는 가상 주소 sales@machining.example.com
+     · TEST_MODE=true면 실제 수신자를 TEST_RECIPIENT로 바꾸고 제목 앞에 "[TEST → 원래 수신 주소]"를 붙임
+     · 제목 "[구매자동화] 메일 발송 테스트", 한글 본문, 엑셀 첨부
+     · smtp.gmail.com, 포트 587, STARTTLS로 발송
+     · --dry-run 옵션을 주면 발송하지 않고 수신자, 제목, 본문, 첨부 파일명만 출력
+     · 발송 결과를 work/mail/sent_log.csv에 한 줄 추가 (시각, 원래 수신처, 실제 수신처, 제목, 결과)
+     · 비밀번호는 어떤 경우에도 화면, 로그, 오류 메시지에 출력하지 않음
+
+3. 여기까지 끝나면 멈추고, 내가 .env를 직접 만들도록 안내해. 비밀번호를 채팅으로 묻지 말고, 너도 .env 파일을 열어보지 마.
+
+4. 내가 ".env 작성 완료"라고 하면 먼저 --dry-run으로 실행해 결과를 보여줘. 내가 "발송"이라고 승인하면 그때 실제로 발송해.
+
+5. 마지막으로 docs/prompt_log.md를 만들어서 이번 단계의 프롬프트 요지, 네가 한 작업, 발생한 문제와 해결 방법을 기록해.
+```
+
+### 4단계 프롬프트 원문 (2026-12-02)
+
+```
+4단계: 저장소 초기화. docs/ 폴더에 PROJECT_DEFINITION.md, PROJECT_PLAN.md, DESIGN.md, prompt_3-1.md를 넣어 두었어. 먼저 세 기획 문서를 읽고, DESIGN.md 1절 트리를 기준으로 진행해. 각 순서가 끝날 때마다 짧게 알려줘.
+
+1. 이 저장소에만 적용되는 Git 사용자 정보를 설정해 (전역 설정은 바꾸지 마).
+   - user.name: <leeegun>
+   - user.email: <39580462+leeegun@users.noreply.github.com>
+
+2. 폴더 구조
+   - DESIGN.md 1절 트리에 있는 폴더 중 Git에 올라갈 폴더(.claude/commands, scripts, samples와 그 하위 폴더, runs, tests, docs/images)를 만들고, 빈 폴더에는 .gitkeep을 넣어.
+   - data/와 work/는 Git 제외 대상이니 만들지 않아도 돼.
+   - 아직 만들 단계가 아닌 파일(README.md, CLAUDE.md, 명령 파일, 새 스크립트)은 만들지 마. 기존 scripts/mail_test.py는 그대로 둬.
+   - .gitignore를 .env, .venv/, __pycache__/, data/, work/ 가 제외되도록 보완해.
+
+3. git init (기본 브랜치 main) 후 git status를 보여주고, .env와 .venv가 목록에 없는지 확인해.
+
+4. 커밋 전 개인정보 점검: 커밋할 파일 전체에서 "@gmail.com" 문자열을 검색해. 발견되면 커밋하지 말고 멈춰서 어느 파일인지 보고해. .env 파일은 열지 마.
+
+5. 첫 커밋: "chore: 프로젝트 초기 구조와 기획 문서"
+
+6. 원격 저장소 <https://github.com/leeegun/purchase-automation>을 origin으로 추가하고 main을 push해. 처음 push할 때 브라우저 로그인 창이 뜨면 내가 처리할게.
+
+7. docs/prompt_log.md를 정리해.
+   - 문서 끝에 "## 부록: 프롬프트 원문" 절을 만들고, docs/prompt_3-1.md의 내용을 옮긴 뒤 prompt_3-1.md 파일은 삭제해.
+   - 이번 4단계 기록을 추가해. 형식은 기존 3-1 기록과 같게 하되 "변경된 파일"과 "사람이 확인한 것" 칸을 추가하고, 작업 번호는 4-1, 4-2처럼 나눠.
+   - 이번 프롬프트 원문도 부록에 추가해.
+   - 변경 사항을 커밋("docs: 4단계 기록")하고 push해.
+```
