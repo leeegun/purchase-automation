@@ -25,8 +25,8 @@ purchase-automation/
 ├─ .claude/commands/              🔜 (6단계, 일부 완료) 단계별 명령 — Claude Code에서 /명령으로 실행
 │   ├─ check-bom.md                 ✅ (6-2) /check-bom      ① F1 필수 값 확인
 │   ├─ request-quote.md             ✅ (6-2) /request-quote  ② F2 견적 요청 메일
-│   ├─ read-quote.md                🔜 /read-quote     ③ F3 견적서 해석 + F4 BOM 반영
-│   ├─ negotiate.md                 🔜 /negotiate      ④ F5 네고 메일
+│   ├─ read-quote.md                ✅ (6-3-1) /read-quote     ③ F3 견적서 해석 + F4 BOM 반영
+│   ├─ negotiate.md                 ✅ (6-3-1) /negotiate      ④ F5 네고 메일
 │   ├─ place-order.md               🔜 /place-order    ⑤ F6 발주서 + 발주 메일
 │   └─ receive.md                   🔜 /receive        ⑥ F7 거래명세표 해석 + F8 대조·입고 기록
 │
@@ -38,7 +38,8 @@ purchase-automation/
 │       └─ invoices/                  거래명세표
 │
 ├─ work/                          작업 결과 (스크립트가 생성, Git 제외)
-│   ├─ extracted/                   F3·F7 해석 결과 (JSON)
+│   ├─ extracted/                   F3·F7 해석 결과 (JSON, 사용자 수정 반영)
+│   │   └─ raw/                       최초 해석 결과 (정확도 평가용, 고치지 않음)
 │   ├─ mail/                        작성한 메일(Markdown)과 발송 기록(sent_log.csv)
 │   └─ orders/                      발주서 (xlsx)
 │
@@ -46,12 +47,13 @@ purchase-automation/
 │   ├─ common.py                    ✅ (6-1) 공통 기능: BOM 읽기·쓰기, 상태 전이, 품목 연결, 해석 결과 검증
 │   ├─ check_bom.py                 ✅ (6-1) F1 필수 값 확인
 │   ├─ show_bom.py                  ✅ (6-2) BOM 현황을 표로 출력 (읽기 전용, 공급사·상태 필터)
+│   ├─ dump_xlsx.py                 ✅ (6-3-1) 엑셀 셀 값·병합 범위 출력 (읽기 전용, 해석하지 않음)
 │   ├─ update_bom.py                ✅ (6-1) F4·F8 BOM 기록, 상태 갱신
 │   ├─ make_po.py                   ✅ (6-1) F6 발주서 생성
 │   ├─ reconcile.py                 ✅ (6-1) F8 발주 내역과 거래명세표 대조
 │   ├─ mail_test.py                 ✅ (3-1) 메일 발송 검증용
 │   ├─ send_mail.py                 ✅ (6-1) 승인된 메일만 SMTP로 발송
-│   ├─ evaluate.py                  ✅ (6-1) 해석 결과와 정답표 비교 → 정확도
+│   ├─ evaluate.py                  ✅ (6-1, 6-3-1 --dir 추가) 해석 결과와 정답표 비교 → 정확도
 │   ├─ reset.py                     ✅ (5단계) samples → data 초기화, inbox·work 비우기 (시연 반복용)
 │   ├─ simulate_reply.py            ✅ (5단계) 업체 회신 도착 흉내: 문서를 inbox로 복사
 │   └─ make_samples.py              ✅ (5단계) scenario.json → 샘플 문서·정답표 생성
@@ -65,7 +67,7 @@ purchase-automation/
 │   └─ answer_key/                  정답표 (JSON)
 │
 ├─ runs/                          🔜 (7단계) 시연 실행 기록: 단계별 BOM 스냅샷, 로그 → 재현 자료 (**실제 수신 주소는 가려서 저장**)
-├─ tests/                         ✅ test_samples.py (5단계), test_scripts.py (6-1, 6-2 보완)
+├─ tests/                         ✅ test_samples.py (5단계), test_scripts.py (6-1, 6-2·6-3-1 보완)
 │
 └─ docs/
     ├─ PROJECT_DEFINITION.md        ✅ 프로젝트 정의서

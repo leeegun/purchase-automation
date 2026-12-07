@@ -16,13 +16,14 @@ from datetime import date, datetime
 from pathlib import Path
 from unittest import mock
 
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import check_bom  # noqa: E402
 import common  # noqa: E402
+import dump_xlsx  # noqa: E402
 import evaluate  # noqa: E402
 import make_po  # noqa: E402
 import reconcile  # noqa: E402
@@ -472,6 +473,93 @@ class EvaluateTest(TempCase):
         self.assertEqual(output.count("정답에 없는 품목"), 2)
         self.assertIn("해석 결과 없음", output)
         self.assertIn("채점한 문서: 1/7개", output)
+
+    def test_dir_option(self):
+        # 수정 후 해석(extracted)은 정답, 최초 해석(raw)은 단가 하나가 틀림
+        raw = self.extracted / "raw"
+        for doc_id in self.DOCS:
+            self.extract(doc_id)
+        self.extract("Q1", lambda doc: doc["품목"][0].update({"단가": 1}))
+        raw.mkdir()
+        for path in self.extracted.glob("*.json"):
+            shutil.copyfile(path, raw / path.name)
+        self.extract("Q1")
+
+        output = self.call(evaluate)
+        self.assertIn("채점 폴더: ", output)
+        self.assertIn("틀린 항목 없음", output)
+        output = self.call(evaluate, "--dir", raw)
+        self.assertIn(f"채점 폴더: {raw.resolve()}", output)
+        self.assertIn("틀린 항목 1개", output)
+        self.assertIn("LM 가이드 / 단가", output)
+        self.assertIn("채점한 문서: 7/7개", output)
+
+    def test_dir_must_exist(self):
+        output = self.call(evaluate, "--dir", self.extracted / "raw", code=1)
+        self.assertIn("채점할 폴더가 없습니다", output)
+        self.extracted.joinpath("raw").mkdir()
+        output = self.call(evaluate, "--dir", self.extracted / "raw", code=1)
+        self.assertIn("채점할 해석 결과가 없습니다", output)
+
+
+class DumpXlsxTest(TempCase):
+    def make_book(self):
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "견적서"
+        ws["A1"] = "견 적 서"
+        ws.merge_cells("A1:D1")
+        ws["A3"], ws["B3"] = "견적일", datetime(2026, 12, 8)
+        ws["A5"], ws["B5"], ws["C5"], ws["D5"] = "도면번호", "수량", "단가", "금액"
+        ws["A6"], ws["B6"], ws["C6"] = "WTR-S01-0001\nRev.0", 2, 42000
+        ws["D6"] = "=B6*C6"
+        ws["A7"] = "   "  # 공백만 있는 셀은 값이 없는 셀로 본다
+        notes = wb.create_sheet("비고")
+        notes["B2"] = "유효기간 30일"
+        notes.merge_cells("B2:C3")
+        path = self.root / "quote.xlsx"
+        wb.save(path)
+        return path
+
+    def test_output(self):
+        path = self.make_book()
+        before = path.read_bytes()
+        output = self.call(dump_xlsx, path)
+        for text in (
+            "시트 1/2: 견적서 (범위 A1:D7)", "병합: A1:D1", "A1: 견 적 서", "B3: 2026-12-08",
+            "A6: WTR-S01-0001\\nRev.0", "B6: 2", "C6: 42000",
+            "D6: (계산값 없음)  [수식 =B6*C6]", "값이 있는 셀: 11개",
+            "시트 2/2: 비고", "병합: B2:C3", "B2: 유효기간 30일", "값이 있는 셀: 1개",
+        ):
+            self.assertIn(text, output)
+        self.assertNotIn("A7:", output)
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_cached_formula_value(self):
+        # Excel에서 저장한 파일처럼 계산값이 저장된 수식은 값과 수식을 함께 보여준다
+        def opened(path, data_only):
+            wb = load_workbook(path, data_only=data_only)
+            if data_only:
+                wb["견적서"]["D6"] = 84000
+            return wb
+
+        path = self.make_book()
+        with mock.patch.object(dump_xlsx, "open_book", side_effect=opened):
+            output = self.call(dump_xlsx, path)
+        self.assertIn("D6: 84000  [수식 =B6*C6]", output)
+
+    def test_bad_files(self):
+        text_file = self.root / "quote.txt"
+        text_file.write_text("견적서", encoding="utf-8")
+        fake = self.root / "fake.xlsx"
+        fake.write_text("엑셀 아님", encoding="utf-8")
+        for path, message in (
+            (self.root / "없음.xlsx", "파일이 없습니다"),
+            (text_file, "xlsx 파일만"),
+            (fake, "xlsx 파일로 읽을 수 없습니다"),
+        ):
+            with self.subTest(path.name):
+                self.assertIn(message, self.call(dump_xlsx, path, code=1))
 
 
 class SendMailTest(TempCase):

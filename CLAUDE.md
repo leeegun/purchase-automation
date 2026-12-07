@@ -88,6 +88,7 @@ BOM 한 파일을 대장으로 삼아 견적 요청 → 네고 → 발주 → �
 ```
 .venv\Scripts\python.exe scripts\check_bom.py
 .venv\Scripts\python.exe scripts\show_bom.py --supplier "GPT MRO" --status 대기
+.venv\Scripts\python.exe scripts\dump_xlsx.py data\inbox\quotes\<이름>.xlsx
 .venv\Scripts\python.exe scripts\update_bom.py status --supplier "GPT MRO" --to 견적요청
 .venv\Scripts\python.exe scripts\update_bom.py apply-quote work\extracted\<이름>.json
 .venv\Scripts\python.exe scripts\update_bom.py confirm --supplier "GPT MRO"
@@ -97,6 +98,7 @@ BOM 한 파일을 대장으로 삼아 견적 요청 → 네고 → 발주 → �
 .venv\Scripts\python.exe scripts\reconcile.py work\extracted\<이름>.json
 .venv\Scripts\python.exe scripts\update_bom.py receive work\extracted\<이름>.reconcile.json
 .venv\Scripts\python.exe scripts\evaluate.py
+.venv\Scripts\python.exe scripts\evaluate.py --dir work\extracted\raw
 .venv\Scripts\python.exe -m unittest discover tests
 ```
 

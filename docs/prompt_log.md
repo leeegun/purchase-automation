@@ -338,6 +338,58 @@
 - 메일 3통을 한 통씩 미리보기로 확인하고 "발송"으로 승인했다. 클로드정밀 메일은 "수정:"으로 문장을 넣게 한 뒤 승인했다.
 - 테스트 수신 Gmail 받은편지함에서 메일 3통의 도착, 제목 형식(`[TEST → 원래 수신처] [견적 요청] ...`), 본문 내용을 확인했다.
 
+## 6-3-1단계: /read-quote, /negotiate 명령 (2026-12-07)
+
+### 프롬프트 요지
+
+1. `scripts/dump_xlsx.py` (읽기 전용): 엑셀의 모든 시트에서 값이 있는 셀을 "셀주소: 값"으로, 병합 범위와 함께 출력. 해석하지 않음. 테스트 추가
+2. `scripts/evaluate.py`에 `--dir` 옵션 추가 (기본 `work/extracted`, 최초 해석 `raw` 폴더 채점용). 테스트 추가
+3. `/read-quote [파일]`: 처리 안 된 견적서를 한 건씩 해석 → `work/extracted/`와 `raw/`(최초 해석, 이후 수정 금지)에 저장 → `apply-quote --dry-run` 검증 → 미리보기 → "반영 / 수정 / 취소". 정답 파일을 읽지 않는 규칙을 명령에 다시 적음. `evaluate.py`는 실행하지 않음
+4. `/negotiate <공급사> <네고 기준>`: 모든 품목이 "견적수신"일 때만, 최신 견적 해석 결과의 단가로 요청 단가를 Python으로 계산해 네고 메일 작성 → 승인·발송 → "네고중". 데이터에 없는 근거는 쓰지 않음
+5. `request-quote.md`, `negotiate.md` 공통: 작성일과 발송 날짜가 다르면 회신 기한을 다시 계산해 다시 미리보기
+6. `docs/prompt_6-2_impl.md`를 부록의 6-2 원문 자리로 옮기고 삭제
+7. 테스트, `DESIGN.md` 트리 갱신, 이 기록, "@gmail.com" 점검 후 커밋·push. 명령은 실행하지 않음
+
+### AI가 한 작업
+
+| 순서 | 작업 | 결과 |
+|---|---|---|
+| 1 | `scripts/dump_xlsx.py` 작성: 시트별 범위·숨김 여부, 병합 범위, 값이 있는 셀. 수식 셀은 저장된 계산값과 수식을 함께, 날짜는 `YYYY-MM-DD`, 셀 안 줄바꿈은 `\n`으로 표시 | 테스트 3개 추가. 샘플 엑셀 2개에서 오류 없이 실행 (출력 내용은 보지 않고 줄 수만 확인) |
+| 2 | `evaluate.py`에 `--dir` 추가, 채점한 폴더를 출력, 폴더가 없으면 오류 | 테스트 2개 추가 |
+| 3 | `.claude/commands/read-quote.md` 작성 | 완료 |
+| 4 | `.claude/commands/negotiate.md` 작성. 최신 견적 찾기와 요청 단가 계산 명령을 임시 폴더의 가짜 JSON으로 시험 | 반올림 확인 (8.5 → 9, 52,702.55 → 52,703) |
+| 5 | `request-quote.md` 4절에 날짜 확인 단계 추가, `negotiate.md`에도 같은 단계 | 완료 |
+| 6 | 6-2 구현 프롬프트 원문을 부록으로 옮기고 `docs/prompt_6-2_impl.md` 삭제 | 원문과 일치 확인. 같은 파일의 수정 프롬프트 원문은 부록에 이미 있어 다시 넣지 않음 |
+| 7 | 전체 테스트, `DESIGN.md` 1절 트리와 `CLAUDE.md` 실행 예 갱신, 이 기록 추가, 개인정보 점검 후 커밋·push | 전체 47개 통과 (기존 42개, 새로 5개). 이 기록이 포함된 커밋 |
+
+명령은 실행하지 않았고, BOM과 `work/`는 바꾸지 않았다.
+
+### 변경된 파일
+
+| 구분 | 파일 |
+|---|---|
+| 추가 | `.claude/commands/read-quote.md`, `.claude/commands/negotiate.md`, `scripts/dump_xlsx.py` |
+| 수정 | `.claude/commands/request-quote.md`, `scripts/evaluate.py`, `tests/test_scripts.py`, `CLAUDE.md`, `docs/DESIGN.md`, `docs/prompt_log.md` |
+| 삭제 | `docs/prompt_6-2_impl.md` (부록으로 이동) |
+
+### 발생한 문제와 해결 방법
+
+| 구분 | 문제 | 대응 |
+|---|---|---|
+| 실제 | 이 작업 중 기존 테스트 파일을 읽어서, 이 대화에 정답 수치(최종 단가 등)가 들어옴. 같은 대화에서 `/read-quote`를 실행하면 정확도 평가가 오염됨 | `/read-quote`는 새 대화에서 실행하도록 사용자에게 안내. 명령에도 "정답이 담긴 파일을 이 대화에서 이미 봤으면 해석하지 말고 새 대화를 안내" 규칙을 넣음 |
+| 실제 | 셸 heredoc 안의 Python 문자열에서 `\n`, `\r`이 실제 줄바꿈·캐리지리턴으로 바뀌어 테스트 코드와 `CLAUDE.md`의 경로 한 줄이 깨짐 | 파일 편집 도구로 고치고, 캐리지리턴이 남지 않았는지 확인 |
+| 예방 | 정답이 `samples/answer_key/`, `scenario.json`, `SAMPLE_SCENARIO.md` 외에도 `tests/`, `docs/prompt_log.md`, `make_samples.py`, `samples/`의 원본 문서에 들어 있음 | `/read-quote`의 읽기 금지 목록에 모두 넣고, 해석에 쓰는 정보를 받은 문서·BOM·`suppliers.csv`로 한정 |
+| 예방 | 최초 해석(`raw`)이 다시 실행이나 수정으로 덮어써짐 | 쓰기 전용 생성 모드(`xb`)로 복사해 이미 있으면 오류. JSON을 읽을 수 있는지 먼저 확인 |
+| 예방 | Python `round()`는 0.5를 짝수 쪽으로 반올림함 (8.5 → 8) | `Decimal`의 `ROUND_HALF_UP`으로 원 미만 반올림, 규칙을 미리보기에 밝힘 |
+| 예방 | BOM에 반영되지 않은 견적 JSON으로 네고 단가를 계산함 | 해석 결과의 품목·단가가 BOM과 모두 같을 때만 메일 작성 |
+| 예방 | 공급사명에 공백이 있어 `/negotiate` 인자를 나누기 어려움 (`GPT MRO`) | 따옴표, 또는 `suppliers.csv`의 공급사명·코드 중 맨 앞과 일치하는 가장 긴 것을 공급사로 봄 |
+| 예방 | 6-2처럼 작성일과 발송일이 달라 회신 기한이 짧아짐 | 발송 직전에 날짜를 확인해 다르면 회신 기한을 다시 계산하고 다시 승인받음 |
+| 예방 | `openpyxl`의 읽기 전용 모드는 병합 범위를 알려 주지 않음 | 일반 모드로 열고 저장하지 않음. 테스트에서 파일이 바뀌지 않는지 확인 |
+
+### 사람이 확인한 것
+
+- 작성 시점에는 없음. 명령 파일 내용은 사용자 검토가 필요하고, 실제 실행은 6-3 이후 단계에서 한다.
+
 ## 부록: 프롬프트 원문
 
 ### 3-1단계 프롬프트 원문 (2026-12-02)
@@ -486,9 +538,37 @@
 6. 여기서 멈추고 결과를 보고해: 만든 파일 목록, 테스트 결과, 전체 흐름 검증 결과 표(공급사별 최종 합계, 입고완료 수, 보류 품목). 내가 "커밋"이라고 하면 prompt_log.md에 6-1 기록(형식은 기존과 같게, 원문은 부록)을 추가하고, "@gmail.com" 점검 후 "feat: 정형 스크립트와 CLAUDE.md (6-1)"로 커밋·push해. 이때 docs/DESIGN.md의 기존 변경도 함께 커밋돼도 돼.
 ```
 
-### 6-2단계 프롬프트 원문 (2026-12-06~07)
+### 6-2단계 구현 프롬프트 원문 (2026-12-02)
 
-명령 파일과 `show_bom.py`를 작성한 구현 프롬프트 원문은 이 기록을 작성한 세션에 없어 옮기지 못했다. 아래는 실행 중 사용자가 입력한 내용이다.
+```
+6-2단계: 명령 파일 2개를 만든다. CLAUDE.md와 docs/DESIGN.md 7절을 따르고, Claude Code 사용자 정의 명령 형식(.claude/commands/<이름>.md, 머리말에 description과 argument-hint, 인자는 $ARGUMENTS)으로 작성해.
+
+1. scripts/show_bom.py (읽기 전용): BOM을 표로 출력. --supplier, --status 필터. 명령들이 BOM 현황을 보여줄 때 이걸 쓴다. DESIGN.md 1절 트리에도 추가해.
+
+2. .claude/commands/check-bom.md (/check-bom)
+   - check_bom.py 실행 → 문제 목록과 show_bom.py 현황을 보여줌. BOM은 바꾸지 않음.
+
+3. .claude/commands/request-quote.md (/request-quote [공급사])
+   - 대상: 상태 "대기" 품목. 인자가 없으면 전체 공급사, 있으면 그 공급사만.
+   - 먼저 check_bom.py를 돌려 문제가 있으면 멈추고 보고.
+   - 공급사별로 견적 요청 메일을 한 통씩 작성해 work/mail/<날짜시각>_quote-request_<공급사코드>.md에 status: 초안으로 저장.
+     · 받는 사람: suppliers.csv의 이메일 / 보내는 사람 서명: samples/scenario.json의 발주처 정보
+     · 내용: 프로젝트명, 품목(번호 목록으로. 표는 메일 앱에서 정렬이 깨지므로 쓰지 않음) — 품명, 도면번호/형번, 수량·단위, 재질·후처리(있을 때), 제조사(구매품)
+     · 회신 요청 사항: 부가세 별도 단가, 품목별 납기, 견적 유효기간, 회신 기한(작성일로부터 3영업일)
+     · 공손하고 간결한 업무 메일. 사실이 아닌 내용(예: 첨부하지 않은 도면을 첨부했다는 말)을 쓰지 않음
+   - 승인은 메일 한 통씩: send_mail.py --dry-run 결과와 본문 전체를 보여주고 "발송 / 수정: … / 취소" 중 하나를 받음.
+     · 발송 → 머리말 status를 승인으로 바꾸고 send_mail.py 실행 → 성공하면 update_bom.py status --supplier <공급사> --to 견적요청 → 다음 공급사
+     · 수정 → 고친 메일을 다시 보여주고 다시 승인받음
+     · 취소 → 발송하지 않고 BOM도 바꾸지 않음 → 다음 공급사
+     · 발송이 실패하면 BOM을 바꾸지 말고 멈춰서 보고
+   - 끝나면 공급사별 결과(발송/취소/실패)와 show_bom.py 현황을 보여줌.
+
+4. tests에 show_bom.py 테스트를 추가하고 전체 테스트를 돌려.
+
+5. 여기서 멈추고 만든 파일을 보고해. 아직 명령을 실행하거나 커밋하지 마.
+```
+
+### 6-2단계 실행 중 입력 원문 (2026-12-06~07)
 
 ```
 /check-bom
@@ -534,4 +614,37 @@ request-quote.md의 "본문에 넣을 내용" 5번 맺음말에 "문의 사항�
 - 사람이 확인한 것: Gmail 받은편지함에서 메일 3통의 도착과 제목 형식, 본문 내용을 확인함
 - 메일 파일과 발송 기록은 work/에 있어 커밋되지 않는다. 기록에 실제 Gmail 주소를 적지 마.
 - "@gmail.com" 점검 후 "feat: /check-bom, /request-quote 명령 (6-2)"로 커밋하고 push해.
+```
+
+### 6-3-1단계 프롬프트 원문 (2026-12-07)
+
+```
+6-3-1단계: 명령 파일 2개와 보조 스크립트를 만든다. CLAUDE.md, docs/DESIGN.md 7절, 기존 request-quote.md의 구조(한 건씩 미리보기 → 승인 → 처리, 실패 시 멈춤)를 따라. 해석 작업에서는 samples/answer_key, samples/scenario.json, docs/SAMPLE_SCENARIO.md를 절대 읽지 않는다는 CLAUDE.md 규칙을 명령 파일에 다시 분명히 적어.
+
+1. scripts/dump_xlsx.py (읽기 전용): 엑셀 파일의 모든 시트, 값이 있는 셀을 "셀주소: 값" 형식으로, 병합 범위도 함께 출력. 해석은 하지 않는다. 테스트 추가.
+
+2. scripts/evaluate.py에 --dir 옵션 추가 (기본 work/extracted). raw 폴더를 채점할 수 있게. 테스트 추가.
+
+3. .claude/commands/read-quote.md (/read-quote [파일])
+   - 대상: data/inbox/quotes/의 파일 중 work/extracted/<원본에서 확장자 뺀 이름>.json이 없는 것. 인자가 있으면 그 파일만.
+   - 문서 한 건씩 처리한다.
+     · 읽기: .txt는 직접, .pdf는 Read로 직접, .xlsx는 dump_xlsx.py 출력으로
+     · 해석: CLAUDE.md의 JSON 형식과 해석 규칙, 품목 연결 규칙을 따른다. 문서종류(견적서/재견적서), 공급사(suppliers.csv 이름), 날짜(YYYY-MM-DD), 품목별 도면번호/형번은 data/BOM.xlsx 표기로 맞춘다. 문서에 없는 값은 null과 경고.
+     · 저장: work/extracted/<이름>.json, 그리고 같은 내용을 work/extracted/raw/<이름>.json에 한 번만 저장 (raw는 이후 수정하지 않는다. 정확도 평가용 최초 해석)
+     · 검증: update_bom.py apply-quote <json> --dry-run
+     · 미리보기(답변에 직접): 문서 요약(공급사, 문서번호, 날짜), 품목 표(문서 표기 → BOM 표기, 수량, 단가, 납기), 공급가액·부가세·합계 검증 결과, 경고, 메모(예: 요청과 다른 조건으로 회신한 내용), BOM 변화 예정(단가 전→후, 상태), 마지막 줄 "반영 / 수정: (고칠 값) / 취소"
+     · 반영 → apply-quote 실행 → 다음 문서 / 수정 → work/extracted/<이름>.json만 고치고(raw는 그대로) 다시 검증·미리보기 / 취소 → BOM 그대로, 다음 문서
+   - 끝나면 문서별 결과 표와 show_bom.py 현황. evaluate.py는 실행하지 않는다 (채점은 사용자가 별도 창에서 한다).
+
+4. .claude/commands/negotiate.md (/negotiate <공급사> <네고 기준>)
+   - 대상 공급사의 품목이 모두 "견적수신"이어야 한다. 아니면 멈추고 보고.
+   - 최신 견적 해석 결과(work/extracted/)에서 견적번호와 품목별 현재 단가를 읽고, 네고 기준(예: "단가 15% 인하 요청")에 따른 요청 단가를 python으로 계산(직접 계산 금지, 원 단위 반올림 규칙을 미리보기에 밝힘)
+   - 네고 메일을 work/mail/<날짜시각>_negotiation_<공급사코드>.md에 초안으로 작성: 견적번호 인용, 품목별 현재 단가와 요청 단가(번호 목록), 재견적 회신 요청, 회신 기한(3영업일), "문의 사항이 있으시면 회신 주십시오.", 서명. 경쟁사 견적, 추가 발주 약속처럼 데이터에 없는 근거는 쓰지 않는다.
+   - 승인·발송·실패 처리는 request-quote.md와 같다. 발송 성공 후 update_bom.py status --supplier <공급사> --to 네고중.
+
+5. request-quote.md와 negotiate.md 공통 보완: 메일 작성일과 승인(발송) 날짜가 다르면 회신 기한을 다시 계산해 본문을 고치고 다시 미리보기로 확인받는다.
+
+6. docs/prompt_6-2_impl.md의 내용을 prompt_log.md 부록의 6-2 원문 자리에 옮기고 파일을 삭제해 (부록에 "원문 없음"이라고 적은 부분을 대체).
+
+7. 전체 테스트를 돌리고, DESIGN.md 1절 트리를 갱신하고, prompt_log.md에 6-3-1 기록(이 프롬프트 원문 포함)을 추가한 뒤 "@gmail.com" 점검 후 "feat: /read-quote, /negotiate 명령 (6-3-1)"로 커밋·push해. 그리고 만든 파일을 보고해. 명령은 실행하지 마.
 ```

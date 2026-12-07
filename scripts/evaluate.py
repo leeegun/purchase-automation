@@ -1,7 +1,8 @@
 """해석 결과(work/extracted/)를 정답표와 비교해 정확도를 계산한다.
 
 사용법:
-    python scripts/evaluate.py
+    python scripts/evaluate.py                              # work/extracted/ (수정 후 해석)
+    python scripts/evaluate.py --dir work/extracted/raw     # 최초 해석
 
 채점: 문서번호, 날짜, 공급가액, 부가세, 합계, 품목별 도면번호/형번·수량·단가·lead_time_days
 제외: 품명, 메모. 도면번호/형번은 정규화해서 같으면 정답이다.
@@ -99,7 +100,11 @@ def evaluate(args):
     keys = [read_json(path) for path in sorted(args.answer_key.glob("*.json"))]
     if not keys:
         raise ToolError(f"정답표가 없습니다: {show(args.answer_key)}")
-    results = load_results(args.work / "extracted")
+    folder = args.dir or args.work / "extracted"
+    if not folder.is_dir():
+        raise ToolError(f"채점할 폴더가 없습니다: {show(folder)}")
+    print(f"채점 폴더: {show(folder)}")
+    results = load_results(folder)
 
     table, mistakes = [], []
     all_total = all_correct = graded = 0
@@ -117,7 +122,7 @@ def evaluate(args):
         table.append([name, correct, total, percent(correct, total)])
         mistakes += [[name, label, format_value(a), format_value(b)] for label, a, b in wrong]
     if not graded:
-        raise ToolError(f"채점할 해석 결과가 없습니다: {show(args.work / 'extracted')}")
+        raise ToolError(f"채점할 해석 결과가 없습니다: {show(folder)}")
 
     table.append(["전체", all_correct, all_total, percent(all_correct, all_total)])
     print_table(["문서", "정답", "항목", "정확도"], table)
@@ -133,6 +138,9 @@ def evaluate(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="해석 정확도 계산")
     add_common_args(parser)
+    parser.add_argument(
+        "--dir", type=Path, help="채점할 해석 결과 폴더 (기본: <work>/extracted)"
+    )
     parser.add_argument(
         "--answer-key", type=Path, default=ROOT / "samples" / "answer_key", help="정답표 폴더"
     )
