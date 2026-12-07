@@ -87,6 +87,7 @@ BOM 한 파일을 대장으로 삼아 견적 요청 → 네고 → 발주 → �
 
 ```
 .venv\Scripts\python.exe scripts\check_bom.py
+.venv\Scripts\python.exe scripts\show_bom.py --supplier "GPT MRO" --status 대기
 .venv\Scripts\python.exe scripts\update_bom.py status --supplier "GPT MRO" --to 견적요청
 .venv\Scripts\python.exe scripts\update_bom.py apply-quote work\extracted\<이름>.json
 .venv\Scripts\python.exe scripts\update_bom.py confirm --supplier "GPT MRO"

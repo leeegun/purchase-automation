@@ -27,6 +27,7 @@ import evaluate  # noqa: E402
 import make_po  # noqa: E402
 import reconcile  # noqa: E402
 import send_mail  # noqa: E402
+import show_bom  # noqa: E402
 import update_bom  # noqa: E402
 
 SUPPLIERS = {"GPT MRO": "S01", "클로드정밀": "S02", "구글레이저": "S03"}
@@ -355,6 +356,61 @@ class CheckBomTest(TempCase):
         wb["BOM"].delete_cols(5)
         wb.save(self.bom)
         self.assertIn("없는 열: 단위", self.call(check_bom, code=1))
+
+
+class ShowBomTest(TempCase):
+    def shown(self, *args):
+        """출력된 품목 표의 NO 목록"""
+        table = self.call(show_bom, *args).split("\n\n")[0]
+        return [int(line.split()[0]) for line in table.splitlines()[3:]]
+
+    def test_filters(self):
+        self.update("status", "--supplier", "GPT MRO", "--to", "견적요청")
+        self.edit_bom(7, "상태", "견적요청")
+        for args, expected in (
+            ([], list(range(1, 16))),
+            (["--supplier", "GPT MRO"], [1, 2, 3, 4, 5]),
+            (["--supplier", "S02"], [6, 7, 8, 9, 10]),
+            (["--status", "견적요청"], [1, 2, 3, 4, 5, 7]),
+            (["--supplier", "클로드정밀", "--status", "대기"], [6, 8, 9, 10]),
+        ):
+            with self.subTest(args):
+                self.assertEqual(self.shown(*args), expected)
+
+    def test_output(self):
+        for column, value in (
+            ("단가", 48000), ("발주일", date(2026, 12, 9)), ("비고", "첫 줄\n둘째 줄"),
+        ):
+            self.edit_bom(6, column, value)
+        output = self.call(show_bom, "--supplier", "클로드정밀")
+        self.assertIn("전체 15품목 중 5품목 (공급사 클로드정밀)", output)
+        for text in (
+            *common.BOM_COLUMNS, "WTR-M01-0001-0", "48,000", "2026-12-09", "첫 줄 둘째 줄",
+        ):
+            self.assertIn(text, output)
+        self.assertRegex(output, r"클로드정밀 +대기 +5\n")
+
+    def test_no_match_is_not_an_error(self):
+        output = self.call(show_bom, "--supplier", "GPT MRO", "--status", "발주")
+        self.assertIn("해당하는 품목이 없습니다", output)
+
+    def test_unknown_supplier(self):
+        for name in ("없는업체", ""):
+            with self.subTest(name):
+                output = self.call(show_bom, "--supplier", name, code=1)
+                self.assertIn("suppliers.csv에 없는 공급사", output)
+
+    def test_problem_rows_are_shown(self):
+        # check_bom이 지적하는 행도 현황에서 빠지지 않아야 한다
+        for column in ("품명", "공급사", "상태"):
+            self.edit_bom(3, column, None)
+        self.assertEqual(self.shown(), list(range(1, 16)))
+
+    def test_read_only(self):
+        before = self.bom.read_bytes()
+        self.call(show_bom)
+        self.assertEqual(self.bom.read_bytes(), before)
+        self.assertEqual({p.name for p in self.data.iterdir()}, {"BOM.xlsx", "suppliers.csv"})
 
 
 class NormalizeTest(unittest.TestCase):

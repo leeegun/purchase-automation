@@ -22,13 +22,13 @@ purchase-automation/
 ├─ .env.example                   ✅ (3-1) 메일 설정 템플릿 (실제 .env는 커밋 금지)
 ├─ .gitignore                     ✅ (3-1, 4단계 보완) .env, .venv/, __pycache__/, data/, work/ 제외
 │
-├─ .claude/commands/              🔜 (6단계) 단계별 명령 — Claude Code에서 /명령으로 실행
-│   ├─ check-bom.md                 /check-bom      ① F1 필수 값 확인
-│   ├─ request-quote.md             /request-quote  ② F2 견적 요청 메일
-│   ├─ read-quote.md                /read-quote     ③ F3 견적서 해석 + F4 BOM 반영
-│   ├─ negotiate.md                 /negotiate      ④ F5 네고 메일
-│   ├─ place-order.md               /place-order    ⑤ F6 발주서 + 발주 메일
-│   └─ receive.md                   /receive        ⑥ F7 거래명세표 해석 + F8 대조·입고 기록
+├─ .claude/commands/              🔜 (6단계, 일부 완료) 단계별 명령 — Claude Code에서 /명령으로 실행
+│   ├─ check-bom.md                 ✅ (6-2) /check-bom      ① F1 필수 값 확인
+│   ├─ request-quote.md             ✅ (6-2) /request-quote  ② F2 견적 요청 메일
+│   ├─ read-quote.md                🔜 /read-quote     ③ F3 견적서 해석 + F4 BOM 반영
+│   ├─ negotiate.md                 🔜 /negotiate      ④ F5 네고 메일
+│   ├─ place-order.md               🔜 /place-order    ⑤ F6 발주서 + 발주 메일
+│   └─ receive.md                   🔜 /receive        ⑥ F7 거래명세표 해석 + F8 대조·입고 기록
 │
 ├─ data/                          작업 공간 (reset.py로 samples에서 복원, Git 제외)
 │   ├─ BOM.xlsx                     대장
@@ -45,6 +45,7 @@ purchase-automation/
 ├─ scripts/                       ✅ (6-1) Claude 없이 실행되는 정형 처리 (Python)
 │   ├─ common.py                    ✅ (6-1) 공통 기능: BOM 읽기·쓰기, 상태 전이, 품목 연결, 해석 결과 검증
 │   ├─ check_bom.py                 ✅ (6-1) F1 필수 값 확인
+│   ├─ show_bom.py                  ✅ (6-2) BOM 현황을 표로 출력 (읽기 전용, 공급사·상태 필터)
 │   ├─ update_bom.py                ✅ (6-1) F4·F8 BOM 기록, 상태 갱신
 │   ├─ make_po.py                   ✅ (6-1) F6 발주서 생성
 │   ├─ reconcile.py                 ✅ (6-1) F8 발주 내역과 거래명세표 대조
@@ -64,7 +65,7 @@ purchase-automation/
 │   └─ answer_key/                  정답표 (JSON)
 │
 ├─ runs/                          🔜 (7단계) 시연 실행 기록: 단계별 BOM 스냅샷, 로그 → 재현 자료 (**실제 수신 주소는 가려서 저장**)
-├─ tests/                         ✅ test_samples.py (5단계), test_scripts.py (6-1)
+├─ tests/                         ✅ test_samples.py (5단계), test_scripts.py (6-1, 6-2 보완)
 │
 └─ docs/
     ├─ PROJECT_DEFINITION.md        ✅ 프로젝트 정의서
