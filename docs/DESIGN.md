@@ -27,12 +27,13 @@ purchase-automation/
 │   ├─ request-quote.md             ✅ (6-2) /request-quote  ② F2 견적 요청 메일
 │   ├─ read-quote.md                ✅ (6-3-1) /read-quote     ③ F3 견적서 해석 + F4 BOM 반영
 │   ├─ negotiate.md                 ✅ (6-3-1) /negotiate      ④ F5 네고 메일
-│   ├─ place-order.md               🔜 /place-order    ⑤ F6 발주서 + 발주 메일
+│   ├─ place-order.md               ✅ (6-4) /place-order    ⑤ F6 발주서 + 발주 메일
 │   └─ receive.md                   🔜 /receive        ⑥ F7 거래명세표 해석 + F8 대조·입고 기록
 │
 ├─ data/                          작업 공간 (reset.py로 samples에서 복원, Git 제외)
 │   ├─ BOM.xlsx                     대장
 │   ├─ suppliers.csv                공급사 3곳 (가상 이메일 주소)
+│   ├─ project.json                 프로젝트명, 발주처 정보
 │   └─ inbox/                       받은 문서를 넣는 곳 (= 업로드 위치)
 │       ├─ quotes/                    견적서, 재견적서
 │       └─ invoices/                  거래명세표
@@ -49,25 +50,26 @@ purchase-automation/
 │   ├─ show_bom.py                  ✅ (6-2) BOM 현황을 표로 출력 (읽기 전용, 공급사·상태 필터)
 │   ├─ dump_xlsx.py                 ✅ (6-3-1) 엑셀 셀 값·병합 범위 출력 (읽기 전용, 해석하지 않음)
 │   ├─ update_bom.py                ✅ (6-1) F4·F8 BOM 기록, 상태 갱신
-│   ├─ make_po.py                   ✅ (6-1) F6 발주서 생성
+│   ├─ make_po.py                   ✅ (6-1, 6-4 보완) F6 발주서와 발주 메일 초안 생성
 │   ├─ reconcile.py                 ✅ (6-1) F8 발주 내역과 거래명세표 대조
 │   ├─ mail_test.py                 ✅ (3-1) 메일 발송 검증용
 │   ├─ send_mail.py                 ✅ (6-1) 승인된 메일만 SMTP로 발송
 │   ├─ evaluate.py                  ✅ (6-1, 6-3-1 --dir 추가) 해석 결과와 정답표 비교 → 정확도
-│   ├─ reset.py                     ✅ (5단계) samples → data 초기화, inbox·work 비우기 (시연 반복용)
+│   ├─ reset.py                     ✅ (5단계, 6-4 보완) samples → data 초기화, inbox·work 비우기 (시연 반복용)
 │   ├─ simulate_reply.py            ✅ (5단계) 업체 회신 도착 흉내: 문서를 inbox로 복사
-│   └─ make_samples.py              ✅ (5단계) scenario.json → 샘플 문서·정답표 생성
+│   └─ make_samples.py              ✅ (5단계, 6-4 보완) scenario.json → 샘플 문서·정답표·프로젝트 정보 생성
 │
 ├─ samples/                       ✅ (5단계) 더미 원본 (`docs/SAMPLE_SCENARIO.md` 기준)
 │   ├─ scenario.json                시나리오 원본 (문서·정답표를 모두 여기서 생성)
 │   ├─ BOM.xlsx                     초기 BOM (상태: 대기)
 │   ├─ suppliers.csv
+│   ├─ project.json                 프로젝트명, 발주처 정보 (정답 없음)
 │   ├─ quotes/                      견적서 3건 + 재견적서 1건
 │   ├─ invoices/                    거래명세표 3건
 │   └─ answer_key/                  정답표 (JSON)
 │
 ├─ runs/                          🔜 (7단계) 시연 실행 기록: 단계별 BOM 스냅샷, 로그 → 재현 자료 (**실제 수신 주소는 가려서 저장**)
-├─ tests/                         ✅ test_samples.py (5단계), test_scripts.py (6-1, 6-2·6-3-1 보완)
+├─ tests/                         ✅ test_samples.py (5단계), test_scripts.py (6-1, 6-2·6-3-1·6-4 보완)
 │
 └─ docs/
     ├─ PROJECT_DEFINITION.md        ✅ 프로젝트 정의서
@@ -129,6 +131,7 @@ purchase-automation/
 | 데이터 | 위치 | 형식 | 내용 |
 |---|---|---|---|
 | 공급사 목록 | `data/suppliers.csv` | CSV | 공급사, 구분(구매품/가공품/판금품), 담당자, 이메일(`@example.com` 가상 주소) |
+| 프로젝트 정보 | `data/project.json` | JSON | 프로젝트(이름, 약어), 발주처(회사, 부서, 담당자, 이메일, 주소). 메일 서명과 발주서에 사용 |
 | 해석 결과 | `work/extracted/*.json` | JSON | 문서 종류(견적서/재견적서/거래명세표), 공급사, 문서번호, 날짜, 원본 파일명, 품목 목록(도면번호/형번, 품명, 수량, 단가, 납기), 합계 |
 | 정답표 | `samples/answer_key/*.json` | JSON | 해석 결과와 같은 형식. `evaluate.py`가 항목별로 비교 |
 | 메일 | `work/mail/*.md` | Markdown | 받는 사람, 제목, 본문, 첨부, 상태(초안/승인/발송) |
@@ -217,7 +220,7 @@ _확정 (2026-12-02)_
 | `/request-quote [공급사]` | 상태 "대기" 품목 (공급사를 안 주면 전체) | ① 공급사별로 품목 묶기 → ② **Claude가 견적 요청 메일 작성** → ③ 미리보기 | **발송** | `work/mail/*.md`, 발송 기록 | 상태 → 견적요청 |
 | `/read-quote [파일]` | `data/inbox/quotes/`의 처리 안 된 파일 | ① **Claude가 견적서 해석** → JSON 저장 → ② 스크립트 검증(BOM 연결, 수량 일치, 합계 재계산) → ③ 결과 표와 경고 보여주기 | **반영** | `work/extracted/*.json` | 단가 기록, 상태 → 견적수신 |
 | `/negotiate 공급사 기준` | 해당 공급사의 "견적수신" 품목 | ① 품목별 현재 단가와 요청 내용 정리 → ② **Claude가 네고 메일 작성** → ③ 미리보기 | **발송** | 메일, 발송 기록 | 상태 → 네고중 |
-| `/place-order [공급사]` | "견적수신" 품목 | ① 품목별 최종 단가 보여주기 → **확정** → ② `make_po.py`로 발주서 생성 → ③ 정형 문구로 발주 메일 작성(발주서 첨부) → 미리보기 → **발송** | **확정**, **발송** | `work/orders/PO-*.xlsx`, 메일 | 상태 → 견적확정 → 발주, 발주일 기록 |
+| `/place-order [공급사]` | 품목이 모두 "견적수신"인 공급사 ("견적확정"이면 ②부터, "네고중"은 건너뜀) | 공급사 한 곳씩 ① 품목·금액·근거 견적·메모와 비고 제안 보여주기 → **확정** → ② `make_po.py --mail`로 발주서와 정형 문구의 발주 메일 초안 생성 → ③ 미리보기 → **발송** | **확정**(비고 수정 가능), **발송** | `work/orders/PO-*.xlsx`, 메일, 발송 기록 | 상태 → 견적확정 → 발주, 발주일 기록 |
 | `/receive [파일]` | `data/inbox/invoices/`의 처리 안 된 파일 | ① **Claude가 거래명세표 해석** → JSON 저장 → ② `reconcile.py`로 발주 내역과 대조(품목, 수량, 단가) → ③ 대조 결과 보여주기 | **입고** | `work/extracted/*.json` | 입고일 기록, 상태 → 입고완료 |
 
 - 굵은 글씨의 Claude 작업 4곳(견적 요청 메일, 견적서 해석, 네고 메일, 거래명세표 해석)이 LLM 사용 지점이다.
@@ -243,9 +246,10 @@ _확정 (2026-12-02)_
 
 | 승인 지점 | 입력 | 그 밖의 응답 |
 |---|---|---|
-| 메일 발송 (견적 요청, 네고, 발주) | `발송` | `수정: (고칠 내용)`, `취소` |
+| 메일 발송 (견적 요청, 네고) | `발송` | `수정: (고칠 내용)`, `취소` |
+| 발주 메일 발송 (정해진 문구) | `발송` | `취소` |
 | 견적 해석 결과 반영 | `반영` | `수정: (고칠 값)`, `취소` |
-| 견적 확정 | `확정` | `취소` |
+| 견적 확정 | `확정` | `수정: (비고 변경)`, `취소` |
 | 입고 반영 | `입고` | `취소` |
 
 - **문서 단위로 승인한다.** 견적서·재견적서·거래명세표는 파일 하나씩, 메일은 공급사별 한 통씩 보여주고 각각 승인받는다. 여러 건을 한꺼번에 승인하지 않는다.

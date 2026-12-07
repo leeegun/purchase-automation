@@ -103,6 +103,12 @@ class AnswerKeyTest(unittest.TestCase):
             self.assertTrue((SAMPLES / folder / load_key(doc_id)["원본파일명"]).exists())
 
 
+class ProjectTest(unittest.TestCase):
+    def test_project_info_has_no_answers(self):
+        info = json.loads((SAMPLES / "project.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(info), {"프로젝트", "발주처"})
+
+
 class BomTest(unittest.TestCase):
     def test_initial_bom(self):
         header, rows = load_bom()

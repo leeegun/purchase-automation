@@ -17,6 +17,7 @@ argument-hint: "[파일]"
   - `samples/scenario.json` (견적 단가와 정답이 들어 있음)
   - `docs/SAMPLE_SCENARIO.md` (정답이 들어 있음)
   - 그 밖에 정답 수치가 들어 있는 파일: `samples/` 전체, `tests/`, `docs/prompt_log.md`, `scripts/make_samples.py`
+- `data/project.json`(프로젝트명과 발주처 정보)에는 정답이 없다. 해석에는 필요 없지만, 같은 대화에서 `/request-quote`, `/negotiate`, `/place-order`가 이 파일을 읽었어도 위 파일을 본 것이 아니다.
 - `evaluate.py`는 정답표를 읽으므로 실행하지 않는다. 채점은 사용자가 별도 창에서 한다.
 - 이 대화에서 위 파일의 내용을 이미 본 적이 있으면, 해석을 시작하지 말고 그 사실을 알린 뒤 새 대화에서 `/read-quote`를 실행하도록 안내하고 끝낸다.
 

@@ -1,4 +1,4 @@
-"""samples/scenario.json 하나로 샘플 BOM, 공급사 목록, 문서 7개, 정답표 7개를 만든다.
+"""samples/scenario.json 하나로 샘플 BOM, 공급사 목록, 프로젝트 정보, 문서 7개, 정답표 7개를 만든다.
 
 사용법:
     python scripts/make_samples.py
@@ -157,6 +157,12 @@ def make_suppliers(scenario, path):
         )
         writer.writeheader()
         writer.writerows(scenario["공급사"])
+
+
+def make_project(scenario, path):
+    """명령과 스크립트가 읽는 프로젝트·발주처 정보. 견적 단가 같은 정답은 넣지 않는다."""
+    data = {key: scenario[key] for key in ("프로젝트", "발주처")}
+    write_text(path, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 
 # ---------- GPT MRO: 메일(Q1), ERP 목록형 엑셀(I1) ----------
@@ -536,9 +542,10 @@ def make_all(scenario, out):
     register_font()
     for name in ("quotes", "invoices", "answer_key"):
         (out / name).mkdir(parents=True, exist_ok=True)
-    created = [out / "BOM.xlsx", out / "suppliers.csv"]
+    created = [out / "BOM.xlsx", out / "suppliers.csv", out / "project.json"]
     make_bom(scenario, created[0])
     make_suppliers(scenario, created[1])
+    make_project(scenario, created[2])
     for doc in scenario["문서"]:
         folder, maker = MAKERS[doc["ID"]]
         path = out / folder / doc["파일명"]

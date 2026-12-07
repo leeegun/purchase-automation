@@ -42,11 +42,7 @@ argument-hint: "<공급사> <네고 기준>"
 
 4. 메일에 쓸 정보를 읽는다.
    - 공급사 코드, 구분, 담당자, 이메일: `data/suppliers.csv`
-   - 프로젝트명과 발주처: 아래 명령으로 두 항목만 읽는다. `samples/scenario.json`에는 견적 정답도 들어 있으므로 파일을 직접 열지 않는다.
-
-   ```
-   .venv\Scripts\python.exe -X utf8 -c "import json; s = json.load(open('samples/scenario.json', encoding='utf-8')); print(s['프로젝트'], s['발주처'])"
-   ```
+   - 프로젝트명과 발주처: `data/project.json`을 읽는다. 파일이 없으면 멈추고, `samples/project.json`을 `data/`에 복사해야 한다고 알린다 (`reset.py`는 `work/`를 지우므로 이 용도로 실행하지 않는다).
 
 5. `work/mail/`에 이 공급사의 네고 메일(`_negotiation_<공급사코드>.md`) 중 `status: 발송`인 파일이 있으면, 이전 네고 메일을 보낸 적이 있다는 사실을 미리보기에서 알린다. 다시 네고하는 것은 막지 않는다.
 

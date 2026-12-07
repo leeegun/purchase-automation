@@ -1,4 +1,4 @@
-"""시연을 처음 상태로 되돌린다: BOM·공급사 목록 복원, inbox와 work 비우기.
+"""시연을 처음 상태로 되돌린다: BOM·공급사 목록·프로젝트 정보 복원, inbox와 work 비우기.
 
 사용법:
     python scripts/reset.py
@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = [ROOT / "samples" / "BOM.xlsx", ROOT / "samples" / "suppliers.csv"]
+SOURCES = [ROOT / "samples" / name for name in ("BOM.xlsx", "suppliers.csv", "project.json")]
 DATA = ROOT / "data"
 CLEAR_DIRS = [DATA / "inbox" / "quotes", DATA / "inbox" / "invoices", ROOT / "work"]
 

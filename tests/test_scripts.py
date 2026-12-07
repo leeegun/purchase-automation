@@ -62,7 +62,7 @@ class TempCase(unittest.TestCase):
         self.extracted = self.work / "extracted"
         self.data.mkdir()
         self.extracted.mkdir(parents=True)
-        for name in ("BOM.xlsx", "suppliers.csv"):
+        for name in ("BOM.xlsx", "suppliers.csv", "project.json"):
             shutil.copyfile(ROOT / "samples" / name, self.data / name)
         # 실수로도 실제 서버에 접속하지 않게 모든 테스트에서 막는다
         patcher = mock.patch("smtplib.SMTP")
@@ -309,7 +309,7 @@ class UpdateBomTest(TempCase):
         self.assertIn("BOM.xlsx를 닫아 주세요", output)
         self.assertEqual(self.bom.read_bytes(), before)
         self.assertEqual(
-            sorted(p.name for p in self.data.iterdir()), ["BOM.xlsx", "suppliers.csv"]
+            sorted(p.name for p in self.data.iterdir()), ["BOM.xlsx", "project.json", "suppliers.csv"]
         )
 
     def test_reconcile_reports_missing_and_extra(self):
@@ -336,6 +336,113 @@ class UpdateBomTest(TempCase):
         output = self.update("receive", path.with_suffix(".reconcile.json"))
         self.assertIn("대조한 뒤 BOM의 수량이나 단가가 바뀜", output)
         self.assertEqual([r["상태"] for r in self.rows("GPT MRO")], ["발주"] + ["입고완료"] * 4)
+
+
+class OrderMailTest(TempCase):
+    NOTES = ("--note", "후처리 포함 단가", "--note", "운반비  별도")
+
+    def args(self, supplier="클로드정밀", day=ORDER_DATE):
+        return ("--supplier", supplier, "--date", day, "--mail")
+
+    def confirmed(self, supplier="클로드정밀", doc_id="Q2", change=None):
+        self.quote(supplier, doc_id, change)
+        self.update("confirm", "--supplier", supplier)
+
+    def mails(self):
+        return sorted((self.work / "mail").glob("*_order_*.md"))
+
+    def test_mail_draft(self):
+        self.confirmed()
+        self.call(make_po, *self.args(), *self.NOTES)
+        [path] = self.mails()
+        self.assertRegex(path.name, r"^\d{8}-\d{6}_order_S02\.md$")
+        head, body = send_mail.read_mail(path)
+        self.assertEqual(head["status"], "초안")
+        self.assertEqual(head["to"], "quote@claude-precision.example.com")
+        self.assertEqual(head["subject"], "[발주] 웨이퍼 트랜스퍼 로봇 머시닝 가공품 PO-20261209-S02")
+        [attachment] = send_mail.find_attachments(head["attachments"], self.work)
+        self.assertEqual(attachment.name, "PO-20261209-S02.xlsx")
+        quote = common.read_json(self.extracted / "Q2_claude-precision_quote.json")
+        supply = quote["공급가액"]
+        for text in (
+            "- 발주번호: PO-20261209-S02",
+            f"견적번호 {quote['문서번호']} (견적일 {quote['날짜']})",
+            "- 품목 수: 5품목",
+            f"- 공급가액: {supply:,}원",
+            f"- 합계: {supply + supply // 10:,}원",
+            "납기: 발주일로부터 14일 (납기 예정일 2026-12-23 (수))",
+            "비고\n- 후처리 포함 단가\n- 운반비 별도\n",
+            "첨부한 발주서(PO-20261209-S02.xlsx)",
+            "문의 사항이 있으시면 회신 주십시오.",
+            "(주)샘플로보틱스 구매팀\n로버트리\npurchase@sample-robotics.example.com",
+        ):
+            self.assertIn(text, body)
+        values = [row[0] for row in load_workbook(attachment).active.iter_rows(values_only=True)]
+        start = values.index("비고")
+        self.assertEqual(values[start + 1:start + 3], ["- 후처리 포함 단가", "- 운반비 별도"])
+
+    def test_no_notes_and_different_lead_times(self):
+        self.confirmed("GPT MRO", "Q1")
+        self.call(make_po, *self.args("GPT MRO"))
+        _, body = send_mail.read_mail(self.mails()[0])
+        self.assertNotIn("비고", body)
+        self.assertIn("1. LM 가이드 (LGB15-2-300): 2일, 2026-12-11 (금)", body)
+        self.assertIn("4. 에어실린더 (ACQ32-100): 7일, 2026-12-16 (수)", body)
+
+    def test_unknown_lead_time_and_weekend(self):
+        def change(doc):
+            doc["품목"][0]["lead_time_days"] = None
+            doc["품목"][1]["lead_time_days"] = 3
+
+        self.confirmed(change=change)
+        output = self.call(make_po, *self.args())
+        self.assertIn("납기 예정일이 주말입니다: 2026-12-12 (토)", output)
+        _, body = send_mail.read_mail(self.mails()[0])
+        self.assertIn("(WTR-M01-0001-0): 납기 회신 부탁드립니다", body)
+
+    def test_preview_before_confirm_writes_nothing(self):
+        self.quote("클로드정밀", "Q2")
+        before = self.bom.read_bytes()
+        output = self.call(make_po, *self.args(), "--dry-run")
+        for text in ("근거 견적:", "견적 메모:", "메일 본문:", "DRY-RUN"):
+            self.assertIn(text, output)
+        self.assertEqual(self.bom.read_bytes(), before)
+        self.assertFalse((self.work / "orders").exists())
+        self.assertFalse((self.work / "mail").exists())
+        self.assertIn("견적확정", self.call(make_po, *self.args(), code=1))
+
+    def test_quote_must_match_bom(self):
+        self.quote("클로드정밀", "Q2")
+        self.extract("Q2R")  # 반영하지 않은 최신 견적서
+        self.assertIn("단가가 BOM과 달라", self.call(make_po, *self.args(), "--dry-run", code=1))
+        shutil.rmtree(self.extracted)
+        self.assertIn("해석 결과가 없어", self.call(make_po, *self.args(), "--dry-run", code=1))
+
+    def test_sent_order_is_not_made_again(self):
+        self.confirmed()
+        self.call(make_po, *self.args())
+        [path] = self.mails()
+        path.write_text(
+            path.read_text(encoding="utf-8").replace("status: 초안", "status: 발송"),
+            encoding="utf-8",
+        )
+        self.assertIn(path.name, self.call(make_po, *self.args(day="2026-12-10"), code=1))
+        self.assertFalse((self.work / "orders" / "PO-20261210-S02.xlsx").exists())
+        # 메일 파일이 없어도 발송 기록으로 막고, 실패한 발송은 막지 않는다
+        path.unlink()
+        log = self.work / "mail" / "sent_log.csv"
+        for result, code in (("실패: SMTPException", 0), ("성공", 1)):
+            with log.open("w", encoding="utf-8-sig", newline="") as f:
+                writer = csv.writer(f)
+                writer.writerow(send_mail.LOG_COLUMNS)
+                writer.writerow(["2026-12-09 10:00:00", path.name, "a", "b", result])
+            self.call(make_po, *self.args(), code=code)
+
+    def test_project_info_is_required(self):
+        self.confirmed()
+        (self.data / "project.json").unlink()
+        self.assertIn("project.json", self.call(make_po, *self.args(), code=1))
+        self.assertFalse((self.work / "orders").exists())
 
 
 class CheckBomTest(TempCase):
@@ -411,7 +518,7 @@ class ShowBomTest(TempCase):
         before = self.bom.read_bytes()
         self.call(show_bom)
         self.assertEqual(self.bom.read_bytes(), before)
-        self.assertEqual({p.name for p in self.data.iterdir()}, {"BOM.xlsx", "suppliers.csv"})
+        self.assertEqual({p.name for p in self.data.iterdir()}, {"BOM.xlsx", "suppliers.csv", "project.json"})
 
 
 class NormalizeTest(unittest.TestCase):

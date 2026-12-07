@@ -16,7 +16,7 @@ BOM 한 파일을 대장으로 삼아 견적 요청 → 네고 → 발주 → �
 
 | 폴더 | 역할 |
 |---|---|
-| `data/` | 작업 공간: `BOM.xlsx`(대장), `suppliers.csv`, `inbox/quotes/`·`inbox/invoices/`(받은 문서). Git 제외 |
+| `data/` | 작업 공간: `BOM.xlsx`(대장), `suppliers.csv`, `project.json`(프로젝트명·발주처), `inbox/quotes/`·`inbox/invoices/`(받은 문서). Git 제외 |
 | `work/` | 작업 결과: `extracted/`(해석·대조 결과), `mail/`(메일, 발송 기록), `orders/`(발주서). Git 제외 |
 | `scripts/` | Claude 없이 실행되는 정형 처리 |
 | `samples/` | 더미 원본과 정답표. 직접 고치지 않고 `scenario.json`을 고쳐 `make_samples.py`로 다시 만든다 |
@@ -36,9 +36,10 @@ BOM 한 파일을 대장으로 삼아 견적 요청 → 네고 → 발주 → �
 
 | 승인 지점 | 승인 응답 | 그 밖의 응답 |
 |---|---|---|
-| 메일 발송 (견적 요청, 네고, 발주) | `발송` | `수정: (고칠 내용)`, `취소` |
+| 메일 발송 (견적 요청, 네고) | `발송` | `수정: (고칠 내용)`, `취소` |
+| 발주 메일 발송 (본문은 `make_po.py`의 정해진 문구) | `발송` | `취소` |
 | 견적 해석 결과 반영 | `반영` | `수정: (고칠 값)`, `취소` |
-| 견적 확정 | `확정` | `취소` |
+| 견적 확정 | `확정` | `수정: (비고 변경)`, `취소` |
 | 입고 반영 | `입고` | `취소` |
 
 - **문서 단위로 승인받는다.** 견적서·재견적서·거래명세표는 파일 하나씩, 메일은 공급사별 한 통씩 보여준다. 여러 건을 한꺼번에 승인받지 않는다.
@@ -92,7 +93,7 @@ BOM 한 파일을 대장으로 삼아 견적 요청 → 네고 → 발주 → �
 .venv\Scripts\python.exe scripts\update_bom.py status --supplier "GPT MRO" --to 견적요청
 .venv\Scripts\python.exe scripts\update_bom.py apply-quote work\extracted\<이름>.json
 .venv\Scripts\python.exe scripts\update_bom.py confirm --supplier "GPT MRO"
-.venv\Scripts\python.exe scripts\make_po.py --supplier "GPT MRO" --date 2026-12-09
+.venv\Scripts\python.exe scripts\make_po.py --supplier "GPT MRO" --date 2026-12-09 --mail --note "<전달 조건>"
 .venv\Scripts\python.exe scripts\send_mail.py work\mail\<이름>.md
 .venv\Scripts\python.exe scripts\update_bom.py order --supplier "GPT MRO" --date 2026-12-09 --po PO-20261209-S01
 .venv\Scripts\python.exe scripts\reconcile.py work\extracted\<이름>.json

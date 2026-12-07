@@ -470,6 +470,60 @@
 - 테스트 수신 Gmail 받은편지함에서 네고 메일의 도착을 확인했다.
 - 별도 PowerShell 창에서 `evaluate.py --dir work\extracted\raw`로 채점 결과(4건 100항목 100%)를 확인했다.
 
+## 6-4단계: /place-order 명령과 발주 메일 (2026-12-08)
+
+### 프롬프트 요지
+
+1. 프로젝트·발주처 정보를 `scenario.json`에서 분리 (6-3 기록의 개선안 적용): `samples/project.json` 생성, `reset.py`가 `data/project.json`으로 복사, 명령과 `make_po.py`가 이 파일을 읽음
+2. `make_po.py` 보완: `--note`(발주서 비고), `--mail`(정해진 문구의 발주 메일 초안)
+3. `/place-order [공급사]` 작성: 공급사 한 곳씩 확정 → 발주서·메일 생성 → 발송 승인 → 발송 → 발주 기록
+4. `CLAUDE.md`, `DESIGN.md` 갱신과 테스트
+5. 이 기록, "@gmail.com" 점검 후 커밋·push. 명령은 실행하지 않음
+
+### AI가 한 작업
+
+| 순서 | 작업 | 결과 |
+|---|---|---|
+| 1 | `make_samples.py`에 `project.json` 생성 추가, 다시 생성해 해시 비교 | 기존 샘플 파일 20개 바이트 동일, 새 파일은 `samples/project.json` 하나 |
+| 1 | `reset.py` 복원 대상에 추가. `data/project.json`은 복사만 함 (`reset.py`는 실행하지 않음) | `work/`와 `data/inbox/` 그대로 |
+| 1 | `request-quote.md`, `negotiate.md`의 정보 읽기를 `data/project.json`으로 변경, `read-quote.md` 0절에 이 파일은 정답이 아니라는 설명 추가 | 완료 |
+| 2 | `make_po.py`에 `--note`, `--mail` 추가. 납기 예정일은 발주일 + 일수(달력 날짜), 품목별 납기가 다르면 품목별로 적음 | 실제 데이터로 `--dry-run` 확인 (저장 없음) |
+| 3 | `.claude/commands/place-order.md` 작성 | 완료, 실행하지 않음 |
+| 4 | `CLAUDE.md`, `DESIGN.md`(트리, 3절, 7.2절, 7.4절) 갱신, 테스트 8개 추가 | 전체 55개 통과 (기존 47개, 새로 8개) |
+
+요청에 없었지만 넣은 것:
+
+| 내용 | 이유 |
+|---|---|
+| `make_po.py --dry-run`은 "견적수신" 상태에서도 실행 가능 (저장 없음) | 확정 전에 금액·근거 견적·메모를 스크립트 출력으로 보여주고, 메일을 만들 수 없는 문제를 확정 전에 발견 |
+| 이미 발송한 발주 메일이 있는 공급사는 발주서·메일 생성을 거부 | 발송 후 BOM 기록이 실패하면 "견적확정"으로 남아, 다시 실행할 때 같은 발주가 두 번 나갈 수 있음 |
+| 최신 견적 단가가 BOM과 다르거나 해석 결과가 없으면 발주 메일을 만들지 않음 | 맞지 않는 견적번호를 근거로 발주하지 않음 |
+| 승인 방식 표 변경: 견적 확정에 "수정: (비고 변경)", 발주 메일은 "발송 / 취소" | 요청한 명령 동작에 맞춤 |
+
+### 변경된 파일
+
+| 구분 | 파일 |
+|---|---|
+| 추가 | `.claude/commands/place-order.md`, `samples/project.json` |
+| 수정 | `.claude/commands/request-quote.md`, `.claude/commands/negotiate.md`, `.claude/commands/read-quote.md`, `scripts/make_po.py`, `scripts/make_samples.py`, `scripts/reset.py`, `tests/test_scripts.py`, `tests/test_samples.py`, `CLAUDE.md`, `docs/DESIGN.md`, `docs/prompt_log.md` |
+| 로컬 작업 파일 (Git 제외) | `data/project.json` |
+
+### 발생한 문제와 해결 방법
+
+| 구분 | 문제 | 대응 |
+|---|---|---|
+| 실제 | 셸을 거친 편집에서 `make_samples.py`의 `\n`이 실제 줄바꿈으로 바뀌어 문법 오류 (6-3-1과 같은 문제). 이때 나온 "바이트 동일"은 생성이 실패해서 나온 것이라 의미가 없었음 | 파일 편집 도구로 고친 뒤 다시 생성하고 다시 비교 |
+| 실제 | `data/`에 `project.json`이 생기면서, 폴더의 파일 목록을 비교하는 기존 테스트 2개가 실패 | 기대 목록에 `project.json` 추가 |
+| 실제 | 테스트를 추가하려고 `tests/test_scripts.py`를 읽어, 이 대화에 거래명세표 쪽 정답(입고일, 단가 불일치 품목)이 들어옴. 이번에 열지 말라고 한 세 파일은 열지 않았음 | 거래명세표 해석(6-5 이후)은 새 대화에서 실행해야 함 |
+| 예방 | 영업일 납기를 달력 날짜로 계산해 납기 예정일이 틀림 | 견적 메모에 "영업일"이 있거나 예정일이 주말이면 경고, 발송 미리보기에서 확인 안내 |
+| 예방 | 납기가 없는 품목의 날짜를 추측 | 날짜를 쓰지 않고 납기 회신을 요청하는 문구로 적음 |
+| 예방 | 확정을 건너뛰고 이어 할 때 앞서 확인한 비고가 사라짐 | 남아 있는 초안의 비고를 다시 사용, 초안이 없으면 확인받지 않은 제안이라고 밝힘 |
+| 예방 | 발송 시도 후 상태가 "승인"으로 남은 메일이 있는데 다시 발송 | 도착 여부를 사용자에게 확인받은 뒤에만 계속 |
+
+### 사람이 확인한 것
+
+- 작성 시점에는 없음. 명령 파일과 발주 메일 문구는 사용자 검토가 필요하고, 실제 실행은 다음 단계에서 한다. 발주서의 비고 칸 모양은 Excel에서 열어 확인하지 않았다.
+
 ## 부록: 프롬프트 원문
 
 ### 3-1단계 프롬프트 원문 (2026-12-02)
@@ -789,4 +843,33 @@ Q2R 미리보기에 대한 응답:
 - 실행 중 생긴 문제가 있었다면 실제/예방을 구분해 적어. 없으면 없다고 적어.
 - 이 세션에서는 정답 파일(samples/answer_key, scenario.json의 견적 부분, SAMPLE_SCENARIO.md)을 열지 마. 기록에 필요한 숫자는 위에 적은 것만 써.
 - "@gmail.com" 점검 후 "feat: 견적서 해석·네고 실행 결과 (6-3)"로 커밋하고 push해.
+```
+
+### 6-4단계 프롬프트 원문 (2026-12-08)
+
+```
+6-4단계: 발주 명령을 만든다. CLAUDE.md, docs/DESIGN.md 7절, 기존 명령 파일들의 구조(한 건씩 미리보기 → 승인 → 처리, 실패 시 멈춤, 날짜가 바뀌면 다시 확인)를 따라. 이 세션에서도 samples/answer_key, scenario.json의 견적 부분, docs/SAMPLE_SCENARIO.md는 열지 마.
+
+1. 프로젝트·발주처 정보 분리 (6-3 기록의 개선안 적용)
+   - make_samples.py가 samples/project.json(프로젝트명과 발주처 정보만, 정답 없음)도 만들게 하고, 다른 샘플 파일은 바이트 단위로 그대로인지 확인해.
+   - reset.py가 data/project.json으로 복사하게 해. 지금은 reset.py를 실행하지 말고, samples/project.json을 data/project.json으로 복사만 해 (work/와 inbox를 지우면 안 됨).
+   - request-quote.md, negotiate.md, make_po.py가 scenario.json 대신 data/project.json을 읽게 바꾸고, read-quote.md 0절의 관련 설명도 맞게 고쳐.
+
+2. scripts/make_po.py 보완
+   - --note 인자: 발주서 비고 칸에 넣을 공급사 전달 조건 (여러 개 가능)
+   - --mail 옵션: 발주서와 함께 발주 메일 초안을 work/mail/<날짜시각>_order_<공급사코드>.md로 만든다(status: 초안, attachments: 발주서). 본문은 정해진 문구로: 인사, 발주번호와 근거 견적(견적번호·견적일), 품목 수와 공급가액·부가세·합계, 납기(견적서 기준 일수와 발주일로 계산한 납기 예정일, 품목별로 다르면 품목별), 비고 조건(--note가 있을 때), 첨부 안내, "문의 사항이 있으시면 회신 주십시오.", data/project.json의 서명. 금액·날짜는 모두 스크립트가 계산한다.
+
+3. .claude/commands/place-order.md (/place-order [공급사])
+   - 대상: 품목이 모두 "견적수신"인 공급사(인자가 있으면 그 공급사만). 네고중이면 재견적 반영이 먼저라고 알리고 건너뜀. 이미 "견적확정"인 공급사(앞에서 확정 후 발송을 취소한 경우)는 확정 단계를 건너뛰고 발주서·메일 단계부터.
+   - 공급사 한 곳씩:
+     a. 확정 미리보기: 품목 표(품명, 도면번호/형번, 수량, 단가, 금액)와 공급가액·부가세·합계(스크립트 출력), 근거 견적(파일, 문서번호, 날짜, 납기), 견적 메모 원문, 그리고 메모 중 공급사에 전할 조건만 고른 비고 제안(없으면 "없음"). 마지막 줄 "확정 / 수정: (비고 변경) / 취소"
+     b. 확정 → update_bom.py confirm → make_po.py --mail (발주일은 오늘, 확정된 비고는 --note로)
+     c. 발송 미리보기: send_mail.py --dry-run 결과, 본문 전체, 첨부 발주서의 내용 요약(발주번호, 합계). 마지막 줄 "발송 / 취소"
+     d. 발송 → status 승인 → send_mail.py → 성공하면 update_bom.py order --date <발주일> --po <발주번호> → 다음 공급사
+   - 발송 직전에 날짜가 발주일과 다르면 발주서와 메일을 오늘 날짜로 다시 만들고 다시 확인받는다.
+   - 실패 처리는 request-quote.md와 같다. 끝나면 공급사별 결과(발주번호, 합계, 결과)와 show_bom.py 현황.
+
+4. CLAUDE.md와 DESIGN.md(트리, 7.2절 /place-order 행)를 실제 동작에 맞게 갱신하고, 테스트를 추가해 전체 테스트를 돌려.
+
+5. prompt_log.md에 6-4 구현 기록(이 프롬프트 원문 포함)을 추가하고, "@gmail.com" 점검 후 "feat: /place-order 명령과 발주 메일 (6-4)"로 커밋·push한 다음 만든 파일을 보고해. 명령은 실행하지 마.
 ```
