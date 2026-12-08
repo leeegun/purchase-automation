@@ -78,8 +78,8 @@ purchase-automation/
     ├─ SAMPLE_SCENARIO.md           ✅ 샘플 데이터 시나리오
     ├─ prompt_log.md                ✅ (3-1부터) Claude Code 프롬프트·문제 해결 기록 (부록: 프롬프트 원문)
     ├─ images/                      🔜 (7단계) 실행 화면 캡처
-    ├─ presentation.pptx            🔜 (9단계) 발표자료
-    └─ presentation.pdf             🔜 (9단계)
+    ├─ presentation.pptx            ✅ (9단계) 발표자료
+    └─ presentation.pdf             ✅ (9단계)
 ```
 
 **설계 의도**

@@ -383,4 +383,4 @@ irm https://claude.ai/install.ps1 | iex
 | [`docs/SAMPLE_SCENARIO.md`](docs/SAMPLE_SCENARIO.md) | 샘플 데이터 시나리오 (**정답 포함**) |
 | [`docs/prompt_log.md`](docs/prompt_log.md) | 단계별 프롬프트와 문제 해결 기록, 프롬프트 원문 |
 | [`runs/2026-12-08/README.md`](runs/2026-12-08/README.md) | 실제 실행 결과 설명 |
-| `docs/presentation.pptx`, `docs/presentation.pdf` | 발표자료 (**9단계에서 추가 예정**) |
+| [`docs/presentation.pdf`](docs/presentation.pdf), [`docs/presentation.pptx`](docs/presentation.pptx) | 발표자료 11장 (기획 의도, 시스템 구조, LLM 활용·디버깅, 실행 결과, 향후 확장 계획) |
