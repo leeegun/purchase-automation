@@ -16,7 +16,7 @@
 
 ```
 purchase-automation/
-├─ README.md                      🔜 (8단계) 개요, 기능, 실행 방법, 핵심 프롬프트, 문제 해결 과정
+├─ README.md                      ✅ (8단계) 개요, 기능, 실행 방법, 핵심 프롬프트, 문제 해결 과정
 ├─ CLAUDE.md                      ✅ (6-1) Claude Code 작업 지침: 역할, 승인 규칙, 금지 사항
 ├─ requirements.txt               ✅ (3-1, 6단계 보완) Python 의존성
 ├─ .env.example                   ✅ (3-1) 메일 설정 템플릿 (실제 .env는 커밋 금지)
