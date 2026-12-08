@@ -133,6 +133,8 @@ flowchart TD
 
 Windows 기준이다. Python 3.14(개발 3.14.2)와 Git이 필요하다. 샘플 PDF를 만드는 데는 Windows 기본 글꼴인 맑은 고딕을 쓴다.
 
+테스트한 환경: Windows / Python 3.14.2 (openpyxl 3.1.5, reportlab 5.1.3)에서 개발·실행했고, 검토 중 Linux / Python 3.10.12 (openpyxl 3.1.5, reportlab 5.1.0)에서 새로 clone해 테스트 통과와 저장된 결과 채점 100%를 확인했다.
+
 ### 4.1 저장소와 가상환경
 
 ```powershell
