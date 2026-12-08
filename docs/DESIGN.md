@@ -68,7 +68,7 @@ purchase-automation/
 │   ├─ invoices/                    거래명세표 3건
 │   └─ answer_key/                  정답표 (JSON)
 │
-├─ runs/                          🔜 (7단계) 시연 실행 기록: 단계별 BOM 스냅샷, 로그 → 재현 자료 (**실제 수신 주소는 가려서 저장**)
+├─ runs/                          ✅ (7단계) 시연 실행 결과 사본: 최종 BOM, 해석·대조 결과, 발주서, 메일, 발송 기록, 채점 결과 (**실제 수신 주소는 가려서 저장**)
 ├─ tests/                         ✅ test_samples.py (5단계), test_scripts.py (6-1, 6-2·6-3-1·6-4 보완), test_receive.py (6-5)
 │
 └─ docs/

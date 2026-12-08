@@ -1,0 +1,8 @@
+﻿발송 시각,메일 파일,원래 수신처,실제 수신처,결과
+2026-12-06 22:51:18,20261206-224957_quote-request_S01.md,sales@gpt-mro.example.com,***@gmail.com,성공
+2026-12-06 22:54:06,20261206-225126_quote-request_S02.md,quote@claude-precision.example.com,***@gmail.com,성공
+2026-12-07 08:18:34,20261206-225414_quote-request_S03.md,order@google-laser.example.com,***@gmail.com,성공
+2026-12-08 08:18:42,20261208-081738_negotiation_S02.md,quote@claude-precision.example.com,***@gmail.com,성공
+2026-12-08 08:59:08,20261208-085837_order_S01.md,sales@gpt-mro.example.com,***@gmail.com,성공
+2026-12-08 09:00:12,20261208-085945_order_S02.md,quote@claude-precision.example.com,***@gmail.com,성공
+2026-12-08 09:01:22,20261208-090048_order_S03.md,order@google-laser.example.com,***@gmail.com,성공

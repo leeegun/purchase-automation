@@ -1,0 +1,13 @@
+채점 폴더: work/extracted/raw
+문서                              정답  항목  정확도
+--------------------------------  ----  ----  ------
+I1_gpt-mro_invoice.xlsx             25    25  100.0%
+I2_claude-precision_invoice.pdf     25    25  100.0%
+I3_google-laser_invoice.pdf         25    25  100.0%
+Q1_gpt-mro_quote_mail.txt           25    25  100.0%
+Q2_claude-precision_quote.pdf       25    25  100.0%
+Q2R_claude-precision_requote.pdf    25    25  100.0%
+Q3_google-laser_quote.xlsx          25    25  100.0%
+전체                               175   175  100.0%
+채점한 문서: 7/7개
+틀린 항목 없음
