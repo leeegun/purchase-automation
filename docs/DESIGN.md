@@ -22,13 +22,13 @@ purchase-automation/
 ├─ .env.example                   ✅ (3-1) 메일 설정 템플릿 (실제 .env는 커밋 금지)
 ├─ .gitignore                     ✅ (3-1, 4단계 보완) .env, .venv/, __pycache__/, data/, work/ 제외
 │
-├─ .claude/commands/              🔜 (6단계, 일부 완료) 단계별 명령 — Claude Code에서 /명령으로 실행
+├─ .claude/commands/              ✅ (6-2~6-5) 단계별 명령 — Claude Code에서 /명령으로 실행
 │   ├─ check-bom.md                 ✅ (6-2) /check-bom      ① F1 필수 값 확인
 │   ├─ request-quote.md             ✅ (6-2) /request-quote  ② F2 견적 요청 메일
 │   ├─ read-quote.md                ✅ (6-3-1) /read-quote     ③ F3 견적서 해석 + F4 BOM 반영
 │   ├─ negotiate.md                 ✅ (6-3-1) /negotiate      ④ F5 네고 메일
 │   ├─ place-order.md               ✅ (6-4) /place-order    ⑤ F6 발주서 + 발주 메일
-│   └─ receive.md                   🔜 /receive        ⑥ F7 거래명세표 해석 + F8 대조·입고 기록
+│   └─ receive.md                   ✅ (6-5) /receive        ⑥ F7 거래명세표 해석 + F8 대조·입고 기록
 │
 ├─ data/                          작업 공간 (reset.py로 samples에서 복원, Git 제외)
 │   ├─ BOM.xlsx                     대장
@@ -39,7 +39,7 @@ purchase-automation/
 │       └─ invoices/                  거래명세표
 │
 ├─ work/                          작업 결과 (스크립트가 생성, Git 제외)
-│   ├─ extracted/                   F3·F7 해석 결과 (JSON, 사용자 수정 반영)
+│   ├─ extracted/                   F3·F7 해석 결과 (JSON, 사용자 수정 반영), F8 대조 결과 (*.reconcile.json)
 │   │   └─ raw/                       최초 해석 결과 (정확도 평가용, 고치지 않음)
 │   ├─ mail/                        작성한 메일(Markdown)과 발송 기록(sent_log.csv)
 │   └─ orders/                      발주서 (xlsx)
@@ -49,9 +49,9 @@ purchase-automation/
 │   ├─ check_bom.py                 ✅ (6-1) F1 필수 값 확인
 │   ├─ show_bom.py                  ✅ (6-2) BOM 현황을 표로 출력 (읽기 전용, 공급사·상태 필터)
 │   ├─ dump_xlsx.py                 ✅ (6-3-1) 엑셀 셀 값·병합 범위 출력 (읽기 전용, 해석하지 않음)
-│   ├─ update_bom.py                ✅ (6-1) F4·F8 BOM 기록, 상태 갱신
+│   ├─ update_bom.py                ✅ (6-1, 6-5 보완) F4·F8 BOM 기록, 상태 갱신
 │   ├─ make_po.py                   ✅ (6-1, 6-4 보완) F6 발주서와 발주 메일 초안 생성
-│   ├─ reconcile.py                 ✅ (6-1) F8 발주 내역과 거래명세표 대조
+│   ├─ reconcile.py                 ✅ (6-1, 6-5 보완) F8 발주 내역과 거래명세표 대조
 │   ├─ mail_test.py                 ✅ (3-1) 메일 발송 검증용
 │   ├─ send_mail.py                 ✅ (6-1) 승인된 메일만 SMTP로 발송
 │   ├─ evaluate.py                  ✅ (6-1, 6-3-1 --dir 추가) 해석 결과와 정답표 비교 → 정확도
@@ -69,7 +69,7 @@ purchase-automation/
 │   └─ answer_key/                  정답표 (JSON)
 │
 ├─ runs/                          🔜 (7단계) 시연 실행 기록: 단계별 BOM 스냅샷, 로그 → 재현 자료 (**실제 수신 주소는 가려서 저장**)
-├─ tests/                         ✅ test_samples.py (5단계), test_scripts.py (6-1, 6-2·6-3-1·6-4 보완)
+├─ tests/                         ✅ test_samples.py (5단계), test_scripts.py (6-1, 6-2·6-3-1·6-4 보완), test_receive.py (6-5)
 │
 └─ docs/
     ├─ PROJECT_DEFINITION.md        ✅ 프로젝트 정의서
@@ -77,6 +77,7 @@ purchase-automation/
     ├─ DESIGN.md                    ✅ 설계서 (이 문서)
     ├─ SAMPLE_SCENARIO.md           ✅ 샘플 데이터 시나리오
     ├─ prompt_log.md                ✅ (3-1부터) Claude Code 프롬프트·문제 해결 기록 (부록: 프롬프트 원문)
+    ├─ prompt_6-5_impl.md           ✅ (6-5) 6-5 구현 기록 (나중에 prompt_log.md로 옮김)
     ├─ images/                      🔜 (7단계) 실행 화면 캡처
     ├─ presentation.pptx            🔜 (9단계) 발표자료
     └─ presentation.pdf             🔜 (9단계)
@@ -122,7 +123,7 @@ purchase-automation/
 | 네고중 | F5 네고 메일 발송 후 |
 | 견적확정 | 사람이 견적을 확정했을 때 |
 | 발주 | F6 발주 메일 발송 후 |
-| 입고완료 | F8 거래명세표 대조 후 수량이 일치할 때 |
+| 입고완료 | F8 거래명세표 대조 후 수량과 단가가 일치하고 사람이 "입고"를 승인했을 때 |
 
 납기와 발주번호는 BOM에 넣지 않는다. 납기는 해석 결과(JSON)에, 발주번호는 발주서와 메일 기록에 남는다.
 
@@ -221,11 +222,11 @@ _확정 (2026-12-02)_
 | `/read-quote [파일]` | `data/inbox/quotes/`의 처리 안 된 파일 | ① **Claude가 견적서 해석** → JSON 저장 → ② 스크립트 검증(BOM 연결, 수량 일치, 합계 재계산) → ③ 결과 표와 경고 보여주기 | **반영** | `work/extracted/*.json` | 단가 기록, 상태 → 견적수신 |
 | `/negotiate 공급사 기준` | 해당 공급사의 "견적수신" 품목 | ① 품목별 현재 단가와 요청 내용 정리 → ② **Claude가 네고 메일 작성** → ③ 미리보기 | **발송** | 메일, 발송 기록 | 상태 → 네고중 |
 | `/place-order [공급사]` | 품목이 모두 "견적수신"인 공급사 ("견적확정"이면 ②부터, "네고중"은 건너뜀) | 공급사 한 곳씩 ① 품목·금액·근거 견적·메모와 비고 제안 보여주기 → **확정** → ② `make_po.py --mail`로 발주서와 정형 문구의 발주 메일 초안 생성 → ③ 미리보기 → **발송** | **확정**(비고 수정 가능), **발송** | `work/orders/PO-*.xlsx`, 메일, 발송 기록 | 상태 → 견적확정 → 발주, 발주일 기록 |
-| `/receive [파일]` | `data/inbox/invoices/`의 처리 안 된 파일 | ① **Claude가 거래명세표 해석** → JSON 저장 → ② `reconcile.py`로 발주 내역과 대조(품목, 수량, 단가) → ③ 대조 결과 보여주기 | **입고** | `work/extracted/*.json` | 입고일 기록, 상태 → 입고완료 |
+| `/receive [파일]` | `data/inbox/invoices/`의 처리 안 된 파일 (파일을 주면 해석 결과가 있어도 대조부터) | 문서 한 건씩 ① **Claude가 거래명세표 해석** → JSON 저장(최초 해석은 `raw`에 보존) → ② `reconcile.py`로 발주 내역과 대조(품목, 수량, 단가) → ③ `update_bom.py receive --dry-run` → ④ 대조표·금액 검증·입고일·BOM 변화 예정 보여주기 | **입고**(해석 수정 가능) | `work/extracted/*.json`, `*.reconcile.json` | 일치한 품목만 입고일 기록, 상태 → 입고완료 |
 
 - 굵은 글씨의 Claude 작업 4곳(견적 요청 메일, 견적서 해석, 네고 메일, 거래명세표 해석)이 LLM 사용 지점이다.
-- `/receive`에서 대조 결과가 맞지 않는 품목은 반영하지 않고 보고만 한다 (부분입고는 범위 밖).
-- 입고일은 **거래명세표에 적힌 날짜**를 쓴다.
+- `/receive`에서 대조 결과가 맞지 않는 품목은 반영하지 않고 "발주" 상태로 남긴다 (부분입고는 범위 밖). 처리 방법(공급사 문의 등)은 사람이 정하며, 도구는 메일을 보내거나 값을 맞추지 않는다.
+- 입고일은 **거래명세표에 적힌 날짜**를 쓴다. 발주일보다 빠르면 경고한다 (막지는 않는다).
 
 ### 7.3 네고 반복 흐름
 
@@ -250,7 +251,7 @@ _확정 (2026-12-02)_
 | 발주 메일 발송 (정해진 문구) | `발송` | `취소` |
 | 견적 해석 결과 반영 | `반영` | `수정: (고칠 값)`, `취소` |
 | 견적 확정 | `확정` | `수정: (비고 변경)`, `취소` |
-| 입고 반영 | `입고` | `취소` |
+| 입고 반영 | `입고` | `수정: (고칠 값)`, `취소` |
 
 - **문서 단위로 승인한다.** 견적서·재견적서·거래명세표는 파일 하나씩, 메일은 공급사별 한 통씩 보여주고 각각 승인받는다. 여러 건을 한꺼번에 승인하지 않는다.
 - 하나를 승인하거나 취소하면 다음 문서로 넘어간다.

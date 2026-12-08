@@ -12,7 +12,8 @@ from pathlib import Path
 
 from common import (
     INVOICE_TYPE, Bom, ToolError, add_common_args, find_supplier, format_value,
-    load_document, load_suppliers, match_items, print_table, print_warnings, run, show, write_json,
+    load_document, load_suppliers, match_items, normalize_part_no, print_table, print_warnings,
+    run, show, write_json,
 )
 
 
@@ -45,17 +46,22 @@ def reconcile_items(items, rows):
             "사유": ", ".join(reasons),
         }
 
-    lines, seen = [], set()
+    lines, seen, unlinked = [], set(), {}
     for item, row, reason in match_items(items, rows):
         if row:
             seen.add(row["행"])
             lines.append(line(row, item, compare(item, row)))
         else:
             lines.append(line(None, item, [reason.replace("BOM에 없는", "발주에 없는")]))
-    lines += [
-        line(row, None, ["발주했지만 명세표에 없음"])
-        for row in rows if row["상태"] == "발주" and row["행"] not in seen
-    ]
+            key = normalize_part_no(item["도면번호/형번"])
+            if key:
+                unlinked[key] = reason
+    for row in rows:
+        if row["상태"] == "발주" and row["행"] not in seen:
+            # 명세표에 있는데 연결만 못 한 품목을 "명세표에 없음"이라고 하지 않는다
+            reason = unlinked.get(normalize_part_no(row["도면번호/형번"]))
+            text = f"명세표에 있지만 연결하지 못함: {reason}" if reason else "발주했지만 명세표에 없음"
+            lines.append(line(row, None, [text]))
     return lines
 
 

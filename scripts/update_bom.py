@@ -12,12 +12,13 @@
 
 import argparse
 import sys
+from datetime import date
 from pathlib import Path
 
 from common import (
     QUOTE_TYPES, TRANSITIONS, Bom, ToolError, add_common_args, check_transition, find_supplier,
-    item_label, load_document, load_suppliers, match_items, normalize_part_no, parse_date,
-    print_table, print_warnings, read_json, run, show,
+    format_value, item_label, load_document, load_suppliers, match_items, normalize_part_no,
+    parse_date, print_table, print_warnings, read_json, run, show,
 )
 from make_po import po_number
 
@@ -160,6 +161,17 @@ def receive(args):
             warnings.append(f"입고 보류 - {item_label(line)}: {reason}")
         else:
             changes.append((row, {"입고일": day, "상태": "입고완료"}))
+            # 날짜가 이상해도 막지 않는다. 문서를 확인하고 정하는 것은 사람이다
+            ordered = row["발주일"]
+            if not isinstance(ordered, date):
+                warnings.append(
+                    f"발주일과 비교하지 못함 - {item_label(line)}: "
+                    f"BOM 발주일이 날짜가 아님 ({format_value(ordered)})"
+                )
+            elif day < ordered:
+                warnings.append(
+                    f"입고일이 발주일보다 빠름 - {item_label(line)}: 입고일 {day}, 발주일 {ordered}"
+                )
 
     print_warnings(warnings)
     if not changes:
